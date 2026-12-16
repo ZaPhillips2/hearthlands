@@ -50,3 +50,18 @@ node tools/report.mjs --evolve ai/reports/evolve.json --champion ai/champion.jso
 - Headless games step the simulation at 0.05 s; the real game steps at most 0.025 s. Results should match closely but are not identical (see the report).
 - No walls, gates, monks, siege, towers or diplomats yet; only the first 3 buildings types of each military kind are used.
 - The simulation uses `Math.random` in places, so the same seed does not replay identically.
+
+## Letting the bot play your side of a head-to-head match
+
+Zach's multiplayer runs the battle in the **host's** browser, and the host's own clicks go straight into the same
+`doCmd(0, ...)` call the bot uses. So the bot can sit in the host's seat and the friend joins normally from any copy of the game.
+
+1. Serve the folder (`python3 -m http.server 8000`) and open `http://localhost:8000/?ai&botme`.
+2. Open **Head to head**, type a name, pick a people, **Host a match**, and send the 4-letter code to your friend.
+   They open their own copy of the game (the public one is fine), click **Join** and enter the code.
+3. When they have joined, press **Start match**. The bot takes over your seat on its own; the switch in the bottom-left
+   corner ("AI is playing for you") turns it off, and you are in control again.
+
+Notes: keep the host tab visible and in front (browsers slow hidden tabs, which slows the game for both players);
+the bot only sees what the host seat could see (fog of war) and uses `ai/champion.json`.
+It plays the host seat only, because the host is the only browser that holds the real game state.

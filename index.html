@@ -1513,6 +1513,8 @@ if(/[?&]ai(=|&|$)/.test(location.search)){
   // run agents inside the sim: agents[o]={name,think(obs,act)}. opt: thinkEvery (s of game time), apm (cap per player, default none)
   attach(agents,opt){opt=opt||{};AG={agents,every:opt.thinkEvery||.5,apm:opt.apm||0,next:0,flip:0,tok:[0,0],n:[0,0],log:[[],[]]};agents.forEach((a,o)=>{if(a&&a.init)a.init(o,opt.seed)});return AG},
   get agentState(){return AG},
+  // read-only view of the multiplayer state, so ai/play.js can tell when this page is hosting a started match
+  get net(){return{role:NET.role,ready:NET.ready}},
   tick(dt){if(!AG||!G||G.over)return;for(const o of[0,1])if(AG.apm)AG.tok[o]=Math.min(AG.apm/60*4,AG.tok[o]+AG.apm/60*dt);
    if(G.time<AG.next)return;AG.next=G.time+AG.every;AG.flip^=1;const order=AG.flip?[0,1]:[1,0];
    const views={};for(const o of order)if(AG.agents[o])views[o]=HL.obs(o,{res:(AG.n[o]%10)===0});
@@ -1524,7 +1526,7 @@ if(/[?&]ai(=|&|$)/.test(location.search)){
   spectate(){const r0=render;render=function(){const sv=vis.slice(),se=exp.slice();vis.fill(1);exp.fill(1);const d=fogD.data;for(let i=0;i<N*N;i++){d[i*4]=10;d[i*4+1]=11;d[i*4+2]=8;d[i*4+3]=0}fogX.putImageData(fogD,0,0);r0();vis.set(sv);exp.set(se)}},
  };
  {const u0=update;update=function(dt){u0(dt);HL.tick(dt)}}
- for(const f of['ai/bot.js','ai/arena.js','ai/watch.js'])loadScript(f);
+ for(const f of['ai/bot.js','ai/arena.js','ai/watch.js','ai/play.js'])loadScript(f);
  function loadScript(f){const s=document.createElement('script');s.async=false;s.src=f;s.onerror=()=>console.warn('missing '+f);document.head.appendChild(s)}
 }
 }
