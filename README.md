@@ -1,6 +1,6 @@
 # Hearthlands
 
-A browser real-time strategy game: gather resources, build a village, advance through three ages and battle a rival. 15 civilizations with their own soldiers and heroes (including Canada, led by the very tall David and his laser-eyed cat Victoria), online matches for 2 to 4 players with optional Regicide, story campaigns (Troy, Thermopylae, Plataea, the Third Crusade), monks and diplomats, walls and gates, and an original procedural soundtrack.
+A browser real-time strategy game: gather resources, build a village, advance through three ages and battle a rival. 15 civilizations with their own soldiers and heroes (including Canada, led by the very tall David and his laser-eyed cat Victoria), online matches for 2 to 8 players with optional Regicide, story campaigns (Troy, Thermopylae, Plataea, the Third Crusade), monks and diplomats, walls and gates, and an original procedural soundtrack.
 
 ## Play locally
 
@@ -22,7 +22,7 @@ It's a fully static site: no build step, no server code. Point any static host a
 
 ## Multiplayer
 
-Open **Head to head**, type your name, pick your people and click **Host a match**. Share the 4-letter code or the link it gives you; friends open the link (or enter the code) and click **Join**. When everyone's in (2 to 4 players), the host clicks **Start match**. Free-for-all: last one standing wins. Tick **Regicide** to give everyone a King; lose yours and you're out.
+Open **Head to head**, type your name, pick your people and click **Host a match**. Share the 4-letter code or the link it gives you; friends open the link (or enter the code) and click **Join**. When everyone's in (2 to 8 players, each with a different civilization), the host clicks **Start match**. Free-for-all: last one standing wins. Tick **Regicide** to give everyone a King named after them; lose yours and you're out.
 
 Players connect browser-to-browser (WebRTC via [PeerJS](https://peerjs.com)), using PeerJS's free public signalling server. The host's browser runs the battle, so the host should have the steadiest connection. On claude.ai the game uses Claude's own player connection instead.
 
