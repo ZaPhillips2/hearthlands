@@ -15,7 +15,8 @@ const RANGES = { // [min, max, integer?]
   attackSize: [6, 45, 1], attackGrow: [0, 10, 1], retreatRatio: [0.1, 0.9], foodW: [0.2, 0.6], woodW: [0.15, 0.5], goldW: [0.05, 0.35], stoneW: [0, 0.12],
   wSpear: [0, 2.5], wSword: [0, 2.5], wPike: [0, 2.5], wHsword: [0, 2.5], wArcher: [0, 2.5], wSkirm: [0, 2], wCrossbow: [0, 2.5], wScout: [0, 1.5], wKnight: [0, 2.5], wHlancer: [0, 2.5], wUU: [0, 3],
   rangeAt: [1, 3, 1], stableAt: [1, 3, 1], barracksMax: [1, 4, 1], counter: [0, 3],
-  floorStart: [120, 360, 1], floorBase: [0, 10, 1], floorRate: [0, 6], queueDepth: [1, 4, 1], barracksPerVils: [4, 30, 1], parallelBuild: [0, 1, 1]
+  floorStart: [120, 360, 1], floorBase: [0, 10, 1], floorRate: [0, 6], queueDepth: [1, 4, 1], barracksPerVils: [4, 30, 1], parallelBuild: [0, 1, 1],
+  focus: [0, 1, 1], focusEvery: [0.5, 3], focusRange: [4, 10], heroRetreat: [0, 0.5], vilFlee: [0, 1, 1]
 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

@@ -26,6 +26,12 @@ const DEFAULTS = {
   queueDepth: 2,        // soldiers queued per military building
   barracksPerVils: 1e9, // one more barracks per this many villagers past barracks1At (1e9 = old rule)
   parallelBuild: 0,     // 1 = allow two military buildings under construction at once when wood is plentiful
+  // micro-management; all off by default
+  focus: 0,             // 1 = focus fire: groups in a fight are pointed at one priority enemy (archers and monks first, weakest first)
+  focusEvery: 1.5,      // seconds between focus-fire orders
+  focusRange: 7,        // only units within this many tiles of the chosen target are redirected
+  heroRetreat: 0,       // pull the hero back when its health falls below this share (0 = off); it returns once healed
+  vilFlee: 0,           // 1 = villagers near enemy soldiers run to the town hall
   counter: 1.6          // how strongly the mix shifts toward counters of what it sees
 };
 
@@ -38,7 +44,7 @@ const cen = b => ({ x: (b.tx + b.w / 2) * T, y: (b.ty + b.h / 2) * T });
 function makeBot(over) {
   const p = Object.assign({}, DEFAULTS, over || {});
   let me = 0, rnd = Math.random, S;
-  const fresh = () => ({ rallied: new Set(), state: 'mass', wave: 0, nextCmd: 0, noAttackUntil: 0, lastBuild: 0, enemyTC: null, search: 0, retreats: 0, lastOrder: 0, saving: false });
+  const fresh = () => ({ rallied: new Set(), state: 'mass', wave: 0, nextCmd: 0, noAttackUntil: 0, lastBuild: 0, enemyTC: null, search: 0, retreats: 0, lastOrder: 0, saving: false, focusNext: 0, vilFleeNext: 0, heroAway: false, fled: new Map() });
 
   function think(ob, act) {
     S.busy = new Set(); // villagers given a job this tick; their snapshot state is stale
@@ -160,7 +166,7 @@ function makeBot(over) {
     if (ob.resNodes && farms.filter(f => !f.built).length === 0 && foodVils > berries.length * 2 + farms.length && P.w >= 60 && vils.length >= 8 && farms.length < 14)
       build(ob, act, vils, 'farm', ctr, 2, 9, null, 1);
     // assign idle villagers (one order per resource target)
-    const idle = vils.filter(v => v.st === 'idle' && !S.busy.has(v.id));
+    const idle = vils.filter(v => v.st === 'idle' && !S.busy.has(v.id) && !((S.fled.get(v.id) || 0) > ob.t));
     const groups = new Map();
     for (const v of idle) {
       let bt = 'f', bd = -1e9;
@@ -242,7 +248,48 @@ function makeBot(over) {
   }
 
   // ---------------- army ----------------
+  // wraps the macro army logic with the optional micro behaviours
   function armyControl(ob, act, army, vils, ctr, B) {
+    if (p.heroRetreat > 0) {
+      const hero = army.find(u => u.hero);
+      if (hero) {
+        const f = hero.hp / hero.mhp;
+        if (!S.heroAway && f < p.heroRetreat) { S.heroAway = true; act({ c: 'order', ids: [hero.id], x: Math.round(ctr.x), y: Math.round(ctr.y) }); }
+        else if (S.heroAway && f > 0.85) S.heroAway = false;
+        if (S.heroAway) army = army.filter(u => u !== hero);
+      } else S.heroAway = false;
+    }
+    armyMain(ob, act, army, vils, ctr, B);
+    micro(ob, act, army, vils, ctr);
+  }
+
+  const FOCUS_W = { monk: 3, rng: 2.2, siege: 2, cav: 1.3, inf: 1, vil: 0.4 };
+  function micro(ob, act, army, vils, ctr) {
+    const t = ob.t;
+    if (p.vilFlee && t >= S.vilFleeNext) {
+      S.vilFleeNext = t + 1.5;
+      const raiders = ob.foes.filter(f => f.base !== 'vil' && f.cls !== 'siege');
+      const scared = raiders.length ? vils.filter(v => raiders.some(f => dist(f, v) < 5 * T)) : [];
+      if (scared.length) { act({ c: 'order', ids: scared.map(v => v.id), x: Math.round(ctr.x), y: Math.round(ctr.y) }); scared.forEach(v => S.fled.set(v.id, t + 6)); }
+    }
+    if (p.focus && t >= S.focusNext) {
+      S.focusNext = t + p.focusEvery;
+      const fighting = army.filter(u => u.st === 'attack');
+      if (fighting.length < 3) return;
+      const cx = fighting.reduce((a, u) => a + u.x, 0) / fighting.length, cy = fighting.reduce((a, u) => a + u.y, 0) / fighting.length;
+      let best = null, bs = 0;
+      for (const f of ob.foes) {
+        if (Math.hypot(f.x - cx, f.y - cy) > 9 * T) continue;
+        const w = (f.hero ? 1.5 : FOCUS_W[f.base === 'vil' ? 'vil' : f.cls] || 1), sc = w / (f.hp + 10);
+        if (sc > bs) { bs = sc; best = f; }
+      }
+      if (!best) return;
+      const group = army.filter(u => u.tgt !== best.id && u.st !== 'idle' && dist(u, best) < p.focusRange * T);
+      if (group.length >= 3) act({ c: 'order', ids: group.map(u => u.id), t: best.id, x: Math.round(best.x), y: Math.round(best.y) });
+    }
+  }
+
+  function armyMain(ob, act, army, vils, ctr, B) {
     const t = ob.t;
     if (!army.length) { S.state = 'mass'; return; }
     const cx = army.reduce((a, u) => a + u.x, 0) / army.length, cy = army.reduce((a, u) => a + u.y, 0) / army.length, cc = { x: cx, y: cy };
