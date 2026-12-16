@@ -1026,7 +1026,7 @@ function gPres(){if(NET.kind!=='claude'||!NET.mr||NET.role!=='guest')return;let 
 // ----- lobby (host side)
 function lobbyMsg(){return{code:NET.code,reg:NET.reg?1:0,p:NET.slots.map(x=>({n:x.name,c:x.civ}))}}
 function renderLobby(slots,isHost){const box=$('mpplayers');if(!box)return;box.innerHTML='';(slots||[]).forEach((x,i)=>{const d=document.createElement('div');d.className='pl';const sw=document.createElement('i');sw.style.background=COL[i];const t=document.createElement('span');t.textContent=(x.n||'Player')+' — '+(CULT[x.c]?CULT[x.c].n:'?')+(i===0?' (host)':'');d.append(sw,t);box.appendChild(d)});
- $('mpcount').textContent='('+(slots||[]).length+'/'+MAXP+')';$('mpstart').hidden=!isHost;$('mpstart').disabled=!isHost||(slots||[]).length<2}
+ $('mpcount').textContent='('+(slots||[]).length+'/'+MAXP+')';$('mpstart').hidden=!isHost;$('mpstart').style.opacity=(slots||[]).length<2?'.55':'1'}
 function hostLobbyChanged(){renderLobby(lobbyMsg().p,true);if(NET.ready)return;send('lobby',lobbyMsg());if(NET.kind==='claude'&&NET.room)NET.room.presence({hl:{code:NET.code,name:NET.myName,civ:NET.myCiv,reg:NET.reg?1:0,n:NET.slots.length}}).catch(()=>{});
  mpStatus(NET.slots.length<2?'Waiting for players to join…':NET.slots.length+' players in. Start when everyone is here (up to '+MAXP+').')}
 function addGuest(id,info){if(NET.role!=='host')return;let sl=NET.slots.find(x=>x.id===id);if(sl){if(info){sl.name=String(info.name||'Player').slice(0,18);sl.civ=CULT[info.civ]?info.civ:sl.civ}return}
@@ -1047,7 +1047,7 @@ async function hostMatch(){Snd.init();if(!NET.kind){mpStatus('Still connecting�
    NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;addGuest(p.peer,g);if(NET.ready&&Array.isArray(g.q))for(const c of g.q)guestCmd(p.peer,c)}for(const p of ch.left)dropGuest(p.peer)})}}
  catch(e){leaveNet();mpStatus(NET.kind==='p2p'?'Could not reach the match server. Check your internet connection and try again.':'Could not open a match room. Try again in a moment.');return}
  hostLobbyChanged();clearInterval(NET.lt);NET.lt=setInterval(()=>{if(NET.role==='host'&&!NET.ready)hostLobbyChanged()},2000)}
-function startMatch(){if(NET.role!=='host'||NET.ready||NET.slots.length<2)return;NET.ready=true;clearInterval(NET.lt);
+function startMatch(){if(NET.role==='host'&&!NET.ready&&NET.slots.length<2){mpStatus('Nobody has joined yet. Send your code or link to a friend; their name appears under Players when they join.');toast('Waiting for at least one more player','bad');return}if(NET.role!=='host'||NET.ready||NET.slots.length<2)return;NET.ready=true;clearInterval(NET.lt);
  const S={seed:(Math.random()*1e9)|0,cults:NET.slots.map(x=>x.civ),names:NET.slots.map(x=>x.name),ids:NET.slots.map(x=>x.id),reg:NET.reg?1:0};NET.start=S;
  if(NET.kind==='claude'&&NET.room)NET.room.presence({hl:null}).catch(()=>{});
  newGame(S.cults[0],2,null,{role:'host',seed:S.seed,cults:S.cults,names:S.names,reg:S.reg});startNetGame();
