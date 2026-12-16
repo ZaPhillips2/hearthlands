@@ -1008,12 +1008,13 @@ function mpStatus(t){$('mpstat').textContent=t}
 async function netInit(){let room=null;try{room=await window.claude?.use?.('room')}catch(e){}NET.room=room;NET.tried=1;
  if(!room){mpStatus("Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.");$('mphost').disabled=true;return}
  try{NET.user=await window.claude.use('user')}catch(e){}
- mpStatus('Host a match, or join one that a teammate is hosting. Both of you need the game open.');room.onPeers(()=>renderMatches());}
+ mpStatus('Host a match, or join one that a teammate is hosting. Both of you need the game open.');room.onPeers(()=>renderMatches());setInterval(()=>{if(!$('mpp').hidden)renderMatches()},2000);}
 async function nameOf(by){if(!by||!NET.user||!NET.user.profiles)return'A player';if(NET.names[by])return NET.names[by];try{const r=await NET.user.profiles([by]);const p=Array.isArray(r)?r[0]:r&&r[by];NET.names[by]=(p&&p.name)||'A player'}catch(e){NET.names[by]='A player'}return NET.names[by]}
-async function renderMatches(){const l=$('mplist');if(!l||!NET.room)return;const ps=NET.room.peers().filter(p=>!p.isMe&&p.presence&&p.presence.hl&&typeof p.presence.hl.code==='string');
- if(!ps.length){l.innerHTML='<div class="hint" style="margin:0">No open matches right now.</div>';return}
- const rows=await Promise.all(ps.map(async p=>{const n=await nameOf(p.by);const c=CULT[p.presence.hl.civ]?CULT[p.presence.hl.civ].n:'?';return{p,n,c}}));
- l.innerHTML='';for(const{p,n,c}of rows){const b=document.createElement('button');b.textContent='Join '+n+"'s match ("+c+(p.presence.hl.reg?', Regicide':'')+')';b.onclick=()=>joinMatch(p.presence.hl.code,p.peer);l.appendChild(b)}}
+function renderMatches(){const l=$('mplist');if(!l||!NET.room)return;const all=NET.room.peers();const others=all.filter(p=>!p.isMe&&p.kind==='viewer').length;
+ const ps=all.filter(p=>!p.isMe&&p.presence&&p.presence.hl&&typeof p.presence.hl.code==='string');
+ if(!ps.length){l.innerHTML='';const d=document.createElement('div');d.className='hint';d.style.margin='0';d.textContent='No open matches right now. '+(others?others+' other '+(others>1?'players have':'player has')+' the game open.':'Nobody else has the game open yet.');l.appendChild(d);return}
+ l.innerHTML='';for(const p of ps){const c=CULT[p.presence.hl.civ]?CULT[p.presence.hl.civ].n:'?';const b=document.createElement('button');const lab=n=>'Join '+n+"'s match ("+c+(p.presence.hl.reg?', Regicide':'')+')';b.textContent=lab(NET.names[p.by]||'a player');b.onclick=()=>joinMatch(p.presence.hl.code,p.peer);l.appendChild(b);
+  if(p.by&&!NET.names[p.by])Promise.race([nameOf(p.by),new Promise(r=>setTimeout(()=>r(null),4000))]).then(n=>{if(n&&b.isConnected)b.textContent=lab(n)})}}
 async function hostMatch(){if(!NET.room){mpStatus(NET.tried?"Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.":'Still connecting to Claude… try again in a few seconds.');return}Snd.init();const code='hl'+Math.random().toString(36).slice(2,10);NET.role='host';NET.code=code;NET.ready=false;NET.opp=null;NET.seen=new Set();
  mpStatus('Opening a match…');try{NET.mr=await NET.room.join(code)}catch(e){NET.role=null;mpStatus('Could not open a match room. Try again in a moment.');return}
  const civ=$('mpciv').value,reg=$('mpreg')?$('mpreg').checked:false;NET.room.presence({hl:{code,civ,reg:reg?1:0}}).catch(()=>{});
