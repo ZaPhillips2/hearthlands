@@ -976,7 +976,8 @@ const NET={room:null,mr:null,role:null,code:null,opp:null,me:null,seq:0,seen:new
 const TL=Object.keys(UN),TI=Object.fromEntries(TL.map((k,i)=>[k,i])),BL=Object.keys(BD),BI=Object.fromEntries(BL.map((k,i)=>[k,i]));
 const STL=['idle','move','attack','gather','ret','build'],STI=Object.fromEntries(STL.map((k,i)=>[k,i])),CTL=['','f','w','g','s'],CTI=Object.fromEntries(CTL.map((k,i)=>[k,i]));
 function netEmit(t,d){if(NET.mr)NET.mr.emit(t,d).catch(()=>{})}
-function netCmd(c){c.s=++NET.seq;netEmit('cmd',c);setTimeout(()=>netEmit('cmd',c),150)}
+function netCmd(c){c.s=++NET.seq;NET.cq=NET.cq||[];NET.cq.push(c);while(NET.cq.length>30)NET.cq.shift();gPres()}
+function gPres(){if(!NET.mr||NET.role!=='guest')return;let q=NET.cq||[];while(q.length&&JSON.stringify(q).length>3300)q=q.slice(1);NET.cq=q;NET.mr.presence({g:{civ:NET.gciv||'romans',rdy:NET.ready?1:0,q}}).catch(()=>{})}
 function netSendTick(now){
  if(now-NET.lu>200){NET.lu=now;NET.f++;const hdr={f:NET.f,t:Math.round(G.time*10),p:G.P.map(p=>[Math.floor(p.res.f),Math.floor(p.res.w),Math.floor(p.res.g),Math.floor(p.res.s),p.age,[...(p.tech||[])]]),pc:[G.pop[0],G.cap[0],G.pop[1],G.cap[1]],fl:G.fallen.map(f=>[TI[f.type],f.owner,f.x|0,f.y|0,Math.round(f.p*10)])};
   const A=[];for(const e of G.ents.values())if(e.k==='u')A.push(e.id,TI[e.type],e.owner,Math.round(e.x),Math.round(e.y),Math.ceil(e.hp),e.mhp,STI[e.st]||0,(e.face<0?1:0)|(e.moving?2:0)|(e.act?4:0),Math.floor(e.carry||0),CTI[e.ct]||0,e.st==='attack'?(e.tgt||0):(e.healT||0));
@@ -1004,7 +1005,7 @@ function guestStep(dt){const now=performance.now();G.time+=dt;const k=Math.min(1
   else if(e.k==='b'&&now-(e.seen||now)>3000){rmEnt(e);if(!BD[e.type].flat)G.decals.push({x:e.tx*T,y:e.ty*T,w:e.w*T,h:e.h*T,t:G.time,r:1});const j=G.sel.indexOf(e.id);if(j>=0){G.sel.splice(j,1);panelDirty=1}}}
  G.fogT-=dt;if(G.fogT<=0){G.fogT=.2;fogCalc()}G.decals=G.decals.filter(d=>G.time-d.t<(d.r?40:14));G.pings=G.pings.filter(p=>G.time-p.t<4)}
 function mpStatus(t){$('mpstat').textContent=t}
-async function netInit(){let room=null;try{room=await window.claude?.use?.('room')}catch(e){}NET.room=room;
+async function netInit(){let room=null;try{room=await window.claude?.use?.('room')}catch(e){}NET.room=room;NET.tried=1;
  if(!room){mpStatus("Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.");$('mphost').disabled=true;return}
  try{NET.user=await window.claude.use('user')}catch(e){}
  mpStatus('Host a match, or join one that a teammate is hosting. Both of you need the game open.');room.onPeers(()=>renderMatches());}
@@ -1013,24 +1014,27 @@ async function renderMatches(){const l=$('mplist');if(!l||!NET.room)return;const
  if(!ps.length){l.innerHTML='<div class="hint" style="margin:0">No open matches right now.</div>';return}
  const rows=await Promise.all(ps.map(async p=>{const n=await nameOf(p.by);const c=CULT[p.presence.hl.civ]?CULT[p.presence.hl.civ].n:'?';return{p,n,c}}));
  l.innerHTML='';for(const{p,n,c}of rows){const b=document.createElement('button');b.textContent='Join '+n+"'s match ("+c+(p.presence.hl.reg?', Regicide':'')+')';b.onclick=()=>joinMatch(p.presence.hl.code,p.peer);l.appendChild(b)}}
-async function hostMatch(){if(!NET.room)return;Snd.init();const code='hl'+Math.random().toString(36).slice(2,10);NET.role='host';NET.code=code;NET.ready=false;NET.opp=null;NET.seen=new Set();
- try{NET.mr=await NET.room.join(code)}catch(e){mpStatus('Could not open a match room. Try again in a moment.');return}
+async function hostMatch(){if(!NET.room){mpStatus(NET.tried?"Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.":'Still connecting to Claude… try again in a few seconds.');return}Snd.init();const code='hl'+Math.random().toString(36).slice(2,10);NET.role='host';NET.code=code;NET.ready=false;NET.opp=null;NET.seen=new Set();
+ mpStatus('Opening a match…');try{NET.mr=await NET.room.join(code)}catch(e){NET.role=null;mpStatus('Could not open a match room. Try again in a moment.');return}
  const civ=$('mpciv').value,reg=$('mpreg')?$('mpreg').checked:false;NET.room.presence({hl:{code,civ,reg:reg?1:0}}).catch(()=>{});
  mpStatus('Waiting for an opponent… ask them to open this game, choose Head to head and join your match.');$('mphost').textContent='Cancel hosting';$('mphost').onclick=cancelHost;
- NET.mr.on('join',m=>{if(m.isMe||NET.ready)return;if(NET.opp&&NET.opp!==m.peer)return;NET.opp=m.peer;const gciv=CULT[m.data&&m.data.civ]?m.data.civ:'romans';NET.start={seed:(Math.random()*1e9)|0,hostCiv:civ,guestCiv:gciv,reg:reg?1:0,to:m.peer};mpStatus('Opponent found. Starting…');
-  const send=()=>{if(!NET.ready&&NET.role==='host'){netEmit('start',NET.start);setTimeout(send,700)}};send()});
- NET.mr.on('ready',m=>{if(m.peer!==NET.opp||NET.ready)return;NET.ready=true;NET.room.presence({hl:null}).catch(()=>{});const S=NET.start;newGame(S.hostCiv,2,null,{role:'host',seed:S.seed,foe:S.guestCiv,reg:S.reg});startNetGame()});
- NET.mr.on('cmd',m=>{if(m.peer!==NET.opp||!NET.ready||!m.data)return;const s=m.data.s;if(NET.seen.has(s))return;NET.seen.add(s);doCmd(1,m.data)});
- NET.mr.onPeers(ch=>{if(NET.ready&&ch.left.some(p=>p.peer===NET.opp)&&G&&!G.over)endGame(true,false,'Your opponent left the match.')})}
+ NET.mr.emit('end',null).catch(e=>{if(e&&e.code==='not_permitted'){cancelHost();mpStatus("You can join matches, but hosting needs edit access to this game. Ask Zach to host, or to give you edit access.")}});
+ NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.isMe)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;
+   if(!NET.opp&&!NET.ready){NET.opp=p.peer;const gciv=CULT[g.civ]?g.civ:'romans';NET.start={seed:(Math.random()*1e9)|0,hostCiv:civ,guestCiv:gciv,reg:reg?1:0,to:p.peer};mpStatus('Opponent found. Starting…');
+    const send=()=>{if(!NET.ready&&NET.role==='host'&&NET.mr){netEmit('start',NET.start);setTimeout(send,700)}};send()}
+   if(p.peer!==NET.opp)continue;
+   if(g.rdy&&!NET.ready){NET.ready=true;NET.room.presence({hl:null}).catch(()=>{});const S=NET.start;newGame(S.hostCiv,2,null,{role:'host',seed:S.seed,foe:S.guestCiv,reg:S.reg});startNetGame()}
+   if(NET.ready&&Array.isArray(g.q))for(const c of g.q){if(c&&typeof c==='object'&&typeof c.s==='number'&&!NET.seen.has(c.s)){NET.seen.add(c.s);try{doCmd(1,c)}catch(e){}}}}
+  if(NET.ready&&ch.left.some(p=>p.peer===NET.opp)&&G&&!G.over)endGame(true,false,'Your opponent left the match.')})}
 function cancelHost(){if(NET.mr)NET.mr.leave().catch(()=>{});NET.mr=null;NET.role=null;if(NET.room)NET.room.presence({hl:null}).catch(()=>{});$('mphost').textContent='Host a match';$('mphost').onclick=hostMatch;mpStatus('Host a match, or join one that a teammate is hosting.')}
 async function joinMatch(code,hostPeer){if(!NET.room)return;Snd.init();if(NET.role==='host')cancelHost();NET.role='guest';NET.opp=hostPeer;NET.ready=false;NET.centred=0;
- try{NET.mr=await NET.room.join(code)}catch(e){mpStatus('Could not join that match.');return}mpStatus('Joining…');
- const civ=$('mpciv').value;NET.mr.on('join',m=>{if(m.isMe&&m.sameTab)NET.me=m.peer});
- NET.mr.on('start',m=>{if(m.peer!==NET.opp||!m.data)return;const S=m.data;if(NET.me&&S.to!==NET.me)return;if(!NET.ready){NET.ready=true;newGame(S.guestCiv,2,null,{role:'guest',seed:S.seed,foe:S.hostCiv,reg:S.reg});startNetGame()}netEmit('ready',{})});
+ try{NET.mr=await NET.room.join(code)}catch(e){mpStatus('Could not join that match.');return}mpStatus('Joining… waiting for the host to start.');
+ const civ=$('mpciv').value;NET.gciv=civ;NET.cq=[];NET.seq=0;gPres();
+ NET.mr.on('start',m=>{if(m.peer!==NET.opp||!m.data)return;const S=m.data;const me=(NET.mr.peers().find(p=>p.sameTab)||{}).peer;if(me&&S.to!==me)return;if(!NET.ready){NET.ready=true;newGame(S.guestCiv,2,null,{role:'guest',seed:S.seed,foe:S.hostCiv,reg:S.reg});startNetGame();gPres()}});
  NET.mr.on('u',m=>{if(m.peer===NET.opp&&NET.ready)gApplyU(m.data)});NET.mr.on('b',m=>{if(m.peer===NET.opp&&NET.ready)gApplyB(m.data)});NET.mr.on('r',m=>{if(m.peer===NET.opp&&NET.ready)gApplyR(m.data)});
  NET.mr.on('end',m=>{if(m.peer===NET.opp&&G&&!G.over&&m.data)endGame(m.data.w===1)});
  NET.mr.onPeers(ch=>{if(NET.ready&&ch.left.some(p=>p.peer===NET.opp)&&G&&!G.over)endGame(true,false,'Your opponent left the match.')});
- const ask=()=>{if(!NET.ready&&NET.role==='guest'){netEmit('join',{civ});setTimeout(ask,900)}};setTimeout(ask,300)}
+}
 function startNetGame(){$('start').hidden=true;$('end').hidden=true;$('objs').hidden=true;started=true;paused=false;speed=1;$('bspeed').textContent='Speed 1×';toast(NET.role==='host'?'Match started. Good luck!':'Match started. Good luck!','good')}
 // ---------- missions
 let objDirty=1;const DONE=new Set();try{JSON.parse(localStorage.getItem('hl_done')||'[]').forEach(x=>DONE.add(x))}catch(e){}
