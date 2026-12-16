@@ -8,7 +8,7 @@ import { startArena } from './lib/arena-core.mjs';
 import { matchConfigs, summarise } from './lib/matches.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => x.startsWith('--') ? a.concat([[x.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]]) : a, []));
-const cfgs = matchConfigs({ games: args.games === undefined ? 4 : +args.games, max: +args.max || 2400, seed0: +args.seed || 1, apm: +args.apm || 0, replay: !!args.replay, civs: args.civs && args.civs.split(','), p0: args.p0, p1: args.p1 });
+const cfgs = matchConfigs({ games: args.games === undefined ? 4 : +args.games, max: +args.max || 2400, seed0: +args.seed || 1, apm: +args.apm || 0, replay: !!args.replay, dt: args.dt ? +args.dt : undefined, civs: args.civs && args.civs.split(','), p0: args.p0, p1: args.p1 });
 const arena = await startArena();
 const t0 = Date.now();
 const results = await arena.run(cfgs);

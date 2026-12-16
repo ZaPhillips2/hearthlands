@@ -6,11 +6,11 @@ export const parseSide = s => {
 
 // Both sides play the same civilization each game (so civ balance cancels). Against a bot, sides swap on odd games
 // so map position cancels too. "contenders" records which spec (p0 or p1) is on which side.
-export function matchConfigs({ games, max = 2400, seed0 = 1, apm = 0, civs, p0, p1, replay = false }) {
+export function matchConfigs({ games, max = 2400, seed0 = 1, apm = 0, civs, p0, p1, replay = false, dt }) {
   const A = parseSide(p0), B = parseSide(p1), civList = civs && civs.length ? civs : DEFAULT_CIVS, out = [];
   for (let g = 0; g < games; g++) {
     const swap = !A.builtin && !B.builtin && g % 2 === 1, s0 = swap ? B : A, s1 = swap ? A : B, civ = civList[Math.floor(g / (swap || (!A.builtin && !B.builtin) ? 2 : 1)) % civList.length];
-    const c = { civ0: civ, civ1: civ, seed: seed0 + (swap ? g - 1 : g), maxTime: max, apm, replay, contenders: swap ? ['p1', 'p0'] : ['p0', 'p1'] };
+    const c = { civ0: civ, civ1: civ, seed: seed0 + (swap ? g - 1 : g), maxTime: max, apm, replay, dt, contenders: swap ? ['p1', 'p0'] : ['p0', 'p1'] };
     c.bot0 = s0.bot || null; if (s1.builtin != null) c.builtin = s1.builtin; else c.bot1 = s1.bot || null;
     out.push(c);
   }
