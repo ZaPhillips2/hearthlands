@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hearthlands AI report</title>
+<meta name="claude:search" content="Progress report for a computer player in a real-time strategy game: win rates against the game's built-in rivals, a chart of the player tuning itself over generations, recorded battle videos, and a replay viewer that plays whole games at up to 128 times speed. Dark parchment look with blue and red armies on a top-down map.">
 <style>
 :root{--bg:#14110c;--panel:#1e1a12;--line:#4a3f2a;--ink:#efe4c8;--mute:#a99a76;--gold:#ffd36b;--p0:#4f8df0;--p1:#e0523f;--ok:#7fcf7f;--bad:#e0523f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -17,9 +18,11 @@ code,pre{background:#0d0b08;border-radius:5px;padding:2px 5px;font-size:12.5px}p
 </style></head><body><main>
 <h1 id="title">Hearthlands AI report</h1><p class="sub" id="sub"></p>
 <div class="cards" id="cards"></div>
+<h2>What the results say</h2><ul id="find"></ul>
 <h2>How it is doing</h2><p class="note" id="valnote"></p><div id="val"></div>
 <h2>Progress while tuning itself</h2><p class="note">Each generation the current best bot is varied, and the variants play the built-in Hard rival and the current best bot on fresh maps. A variant replaces the best only if it clearly wins. Each generation uses new seeds, so single points are noisy (8 games each).</p>
 <div class="panel"><canvas id="evo" width="940" height="260"></canvas></div><div id="evotable" style="margin-top:8px"></div>
+<h2>Battle videos</h2><p class="note">Sped up: slower while soldiers are dying, faster while both sides build up. Blue is the AI; red is the game&#39;s own Hard rival.</p><div id="vids"></div>
 <h2>Watch a game at accelerated speed</h2>
 <div class="ctl"><select id="rsel"></select><button id="play">Play</button><span id="spd"></span><span id="clock" class="note"></span></div>
 <input type="range" id="scrub" min="0" max="1000" value="0">
@@ -36,6 +39,8 @@ $('title').textContent=DATA.title;$('sub').textContent=DATA.subtitle;
 // ---- cards + validation
 $('cards').innerHTML=DATA.cards.map(c=>`<div class="card"><div class="n" style="color:${c.color||'var(--ink)'}">${c.n}</div><div class="l">${c.l}</div></div>`).join('');
 $('valnote').textContent=DATA.valnote;
+$('find').innerHTML=(DATA.findings||[]).map(f=>'<li>'+f+'</li>').join('');
+$('vids').innerHTML=(DATA.videos||[]).map(v=>`<div class="panel" style="margin-bottom:10px"><b>${v.title}</b><video controls preload="metadata" playsinline style="width:100%;margin-top:6px;border-radius:6px" src="${v.src}"></video></div>`).join('')||'<p class="note">No videos.</p>';
 $('val').innerHTML='<table><tr><th>Opponent</th><th class="num">Games</th><th class="num">Won</th><th class="num">Lost</th><th class="num">Timed out</th><th class="num">Median win time</th></tr>'+DATA.validation.map(v=>`<tr><td>${v.label}</td><td class="num">${v.games}</td><td class="num win">${v.wins}</td><td class="num loss">${v.losses}</td><td class="num">${v.draws}</td><td class="num">${v.medianWin||'–'}</td></tr>`).join('')+'</table>';
 // ---- evolution chart
 (function(){const g=DATA.evolve;if(!g||!g.length){$('evo').parentNode.style.display='none';return}

@@ -14,6 +14,7 @@ A scripted AI that plays Hearthlands through the same command path a human click
 | `ai/reports/` | Logs of each tuning run. |
 | `tools/arena.mjs` | Command line: run N games headlessly and print/save the results. |
 | `tools/evolve.mjs` | Self-play tuning loop (vary settings, play, keep what clearly wins). |
+| `tools/video.mjs` | Renders a recorded game (`arena.mjs --replay`) to an MP4: slower while soldiers are dying, faster while both sides build up. Needs only Chrome. |
 | `tools/report.mjs` | Builds one self-contained HTML report with charts and a replay viewer (works on a phone). |
 
 Needs Node 20+ and Google Chrome. No npm packages.
@@ -24,6 +25,9 @@ Needs Node 20+ and Google Chrome. No npm packages.
 node tools/arena.mjs --games 16 --p0 @ai/champion.json --p1 builtin:3 --out result.json   # built-in rival, level 0-3
 node tools/arena.mjs --games 16 --p0 @ai/champion.json --p1 bot --out duel.json            # versus the untuned bot, sides swapped
 node tools/arena.mjs --games 16 --p0 @ai/champion.json --p1 builtin:3 --apm 100            # cap actions per minute
+node tools/arena.mjs --games 16 --p0 @ai/champion.json --p1 builtin:3 --pre "HL.DIFF[3].gm=1"    # remove Hard's 25% gathering bonus
+node tools/arena.mjs --games 8 --p0 @ai/champion.json --p1 builtin:3 --dt 0.0083333              # step the simulation like the real game at 60 fps
+node tools/arena.mjs --games 1 --p0 @ai/champion.json --p1 builtin:3 --replay --out rep.json && node tools/video.mjs --in rep.json --out game.mp4
 node tools/evolve.mjs --gens 12 --cands 6 --workers 4 --out ai/reports/evolve.json
 node tools/report.mjs --evolve ai/reports/evolve.json --champion ai/champion.json --val "Built-in Hard=hard.json" --replays "Game=rep.json" --out report.html
 ```

@@ -37,8 +37,8 @@ for (const [label, f] of pairs(args.val)) {
 }
 const find = s => validation.find(v => v.label.toLowerCase().includes(s));
 const card = (v, l) => v && cards.push({ n: `${v.wins} / ${v.games}`, l, color: v.wins / v.games >= .75 ? 'var(--ok)' : v.wins / v.games >= .4 ? 'var(--gold)' : 'var(--bad)' });
-card(find('hard'), 'games won against the built-in Hard rival'); card(find('normal'), 'games won against the built-in Normal rival'); card(find('untuned'), 'games won against the untuned starting bot');
-const hum = find('capped'); if (hum) cards.push({ n: `${hum.wins} / ${hum.games}`, l: `vs Hard when limited to ${hum.apm} actions a minute (human-like)`, color: 'var(--gold)' });
+card(find('hard'), 'games won against the built-in Hard rival'); card(find('without'), 'games won against Hard with its gathering bonus removed'); card(find('normal'), 'games won against the built-in Normal rival'); card(find('untuned'), 'games won against the untuned starting bot');
+const hum = find('capped'); if (hum) cards.push({ n: `${hum.wins} / ${hum.games}`, l: `games won against Hard with actions capped at 100 a minute (the bot only uses about ${hum.apm})`, color: 'var(--gold)' });
 if (wall) cards.push({ n: Math.round(gameSecs / (wall / 1000)) + '×', l: 'faster than real time (headless self-play)' });
 
 for (const [label, f] of pairs(args.replays)) {
@@ -54,7 +54,8 @@ let commit = ''; try { commit = execSync('git rev-parse --short HEAD', { cwd: ro
 const data = {
   title: 'Hearthlands AI — progress report', subtitle: `${new Date().toISOString().slice(0, 10)} · code ${commit} · simulated games, no humans involved`,
   cards, valnote: args.valnote || 'Fresh games on maps the tuning never saw. Both sides play the same civilization; the bot plays the left side against the built-in rival, and sides alternate in bot-versus-bot games.',
-  validation, evolve, params, replays,
+  validation, evolve, params, replays, findings: args.findings ? read(args.findings) : [],
+  videos: pairs(args.videos).map(([title, src]) => ({ title, src })),
   repro: args.repro || 'node tools/arena.mjs --games 16 --p0 @ai/champion.json --p1 builtin:3 --out result.json\nnode tools/evolve.mjs --gens 12 --out evolve.json\nopen index.html?ai&watch&p0=champion&p1=builtin:3&speed=16   (served from a local web server)'
 };
 const html = fs.readFileSync(path.join(root, 'tools/report-template.html'), 'utf8').replace('/*DATA*/null', () => JSON.stringify(data));
