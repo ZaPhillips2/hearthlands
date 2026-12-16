@@ -226,12 +226,13 @@ const CULT={
  persians:{n:'Persians',tag:'Achaemenid empire of Xerxes',bonus:'Villagers train 25% faster',style:'flat',wall:'#e6d3b0',roof:'#c9a87a',trim:'#2d4f8a',uu:'immortal'},
  ottomans:{n:'Ottomans',tag:'Sultanate astride two continents',bonus:'Siege units and cannons have 25% more hit points',style:'dome',wall:'#efe6d6',roof:'#7a8088',trim:'#2f6f9a',uu:'deli'},
  austrians:{n:'Austria-Hungary',tag:'Habsburg monarchy of the Danube',bonus:'Diplomats win over enemy soldiers 30% faster',style:'hip',wall:'#e8c766',roof:'#3f5a4a',trim:'#f2efe6',uu:'blackarmy'},
+ canada:{n:'Canada',tag:'The true north, strong and free',bonus:'Villagers chop wood 20% faster',style:'hip',wall:'#efe9dc',roof:'#b3202a',trim:'#2a2a2e',uu:'mountie'},
  nubians:{n:'Nubians',tag:'Archer kingdoms of Kush',bonus:'Archers shoot 20% faster',style:'yurt',wall:'#b07e55',roof:'#c9a24f',trim:'#5a3a1e',uu:'nubarcher'}
 };
-const HEROES={romans:'caesar',egyptians:'tut',mongols:'genghis',norse:'harald',japanese:'yoshitsune',chinese:'yuefei',greeks:'leonidas',trojans:'hector',english:'richard',saracens:'saladin',nubians:'amanirenas',persians:'xerxes',ottomans:'aslihan',austrians:'eugene'};
+const HEROES={romans:'caesar',egyptians:'tut',mongols:'genghis',norse:'harald',japanese:'yoshitsune',chinese:'yuefei',greeks:'leonidas',trojans:'hector',english:'richard',saracens:'saladin',nubians:'amanirenas',persians:'xerxes',ottomans:'aslihan',austrians:'eugene',canada:'david'};
 const COL=['#2f74e0','#d6392f'];
 const SKIN=['#f2cda6','#e4b488','#cc9363','#a26e46','#74492b'];
-const SKREG={ottomans:[0,2],austrians:[0,1],romans:[0,2],greeks:[0,2],trojans:[1,2],english:[0,1],norse:[0,1],egyptians:[2,3],persians:[1,2],saracens:[1,3],nubians:[3,4],mongols:[1,2],japanese:[0,1],chinese:[0,1]};
+const SKREG={canada:[0,3],ottomans:[0,2],austrians:[0,1],romans:[0,2],greeks:[0,2],trojans:[1,2],english:[0,1],norse:[0,1],egyptians:[2,3],persians:[1,2],saracens:[1,3],nubians:[3,4],mongols:[1,2],japanese:[0,1],chinese:[0,1]};
 const HAIRS={austrians:['#6b4a2a','#3a2718','#8a5a2a','#c9a25a'],_:['#3a2718','#5a3a22','#241810','#6b4a2a'],norse:['#c9a25a','#8a4a2a','#d8b878','#6b4a2a'],english:['#6b4a2a','#3a2718','#8a5a2a','#c9a25a'],japanese:['#141010','#1c1612','#141010','#221a14'],chinese:['#141010','#1c1612','#141010','#221a14'],mongols:['#141010','#221a14','#1c1612','#141010'],nubians:['#120c08','#1a120c','#120c08','#1a120c']};
 const UN={
  vil:{n:'Villager',hp:25,atk:3,rng:.5,spd:46,cd:1.5,sight:4,cost:{f:50},time:8,cls:'inf',d:'Gathers resources, builds and repairs.'},
@@ -261,6 +262,7 @@ const UN={
  monk:{n:'Monk',hp:30,atk:0,rng:5,spd:40,cd:1,sight:8,cost:{g:100},time:14,cls:'monk',age:2,d:'Converts enemy soldiers to your side and heals nearby allies. Heroes cannot be converted.'},
  deli:{n:'Deli Horseman',hp:90,atk:10,arm:1,rng:.5,spd:96,cd:1.2,sight:8,cost:{f:60,g:50},time:12,cls:'cav',bonus:{rng:1.6,inf:1.1},gear:{hat:'fur',hc:'#5a3a22',pl:'#c9a25a',w:'scimitar',sh:'small',arm:false,horse:'#e0d6c4'},d:'Ottoman unique. Daring light horseman in wild furs, fast and fearless.'},
  blackarmy:{n:'Black Army Veteran',hp:130,atk:12,arm:4,rng:.5,spd:48,cd:1.4,sight:6,cost:{f:70,g:60},time:14,cls:'inf',bonus:{inf:1.3,b:1.4},gear:{hat:'greathelm',hc:'#2a2a2e',pl:'#e0b13c',w:'sword',sh:'kite',arm:true,heavy:true,armC:'#3a3a40'},d:'Austro-Hungarian unique. Armoured veteran of the old Hungarian standing army.'},
+ mountie:{n:'Mounted Police',hp:115,atk:11,arm:2,rng:.5,spd:88,cd:1.3,sight:9,cost:{f:60,g:60},time:13,cls:'cav',bonus:{rng:1.5,cav:1.2},gear:{hat:'stetson',hc:'#6b4a2a',pl:'#e5c25a',w:'sword',sh:'none',arm:false,horse:'#3a2a1c'},d:'Canadian unique. Red-coated rider of the plains who sees far and always gets his man.'},
  ram:{n:'Battering Ram',age:2,hp:220,atk:4,arm:2,rng:.5,spd:30,cd:3,sight:4,cost:{w:160,g:75},time:20,cls:'siege',bonus:{b:12},d:'Smashes walls and buildings. Nearly immune to arrows, useless against soldiers.'}
 };
 const HR=(n,look,cls,o)=>{const h=Object.assign({n,look,cls,hero:1,hp:440,atk:17,arm:4,rng:.5,spd:58,cd:1.2,sight:8,cost:{},time:1,bonus:{b:2,inf:1.2},d:'Hero. Regenerates health. If a hero falls, clear nearby enemies and bring one of your units to revive them.'},o);h.hp=Math.round(h.hp*.72);h.atk=Math.round(h.atk*.75);return h};
@@ -278,6 +280,7 @@ const CG={
  chinese:{hat:'redcap',hh:'helm',ha:'redcap',hc:'#3a2a1c',pl:'#c0392b',sh:'round',sw:'dao',horse:'#6b4426',robe:'#3f6158',armC:'#8a2a22'},
  mongols:{hat:'fur',hh:'spike',ha:'fur',hc:'#6a4a2e',pl:'#4a6a8a',sh:'small',sw:'scimitar',horse:'#a8804f',robe:'#6a4a8a',armC:'#7a5a3a'},
  ottomans:{hat:'bork',hh:'spike',ha:'bork',hc:'#f2efe6',pl:'#c0392b',sh:'round',sw:'scimitar',horse:'#e0d6c4',robe:'#2f5a4a',armC:'#9aa0a8',xb:'musket',cannon:1},
+ canada:{hat:'toque',hh:'crest',ha:'toque',hc:'#b3202a',pl:'#f2efe6',sh:'none',sw:'axe',horse:'#3a2a1c',robe:'#b3202a',armC:'#9aa0a8',bow:'musket',xb:'musket',cannon:1},
  austrians:{hat:'shako',hh:'crest',ha:'jager',hc:'#2a2a2e',pl:'#e0b13c',sh:'none',sw:'scimitar',horse:'#3a2a1c',robe:'#1f2a44',armC:'#d0d4da',bow:'musket',xb:'musket',cannon:1}};
 const SLOTG={spear:{w:'spear',sh:1},sword:{w:'S',sh:1},pike:{w:'pike',arm:1},hsword:{w:'S',sh:1,arm:1,heavy:1},archer:{w:'bow',ar:1},skirm:{w:'jav',sh:'small',ar:1},crossbow:{w:'xbow',ar:1,arm:1},scout:{w:'S',cav:1},knight:{w:'S',cav:1,arm:1,sh:1},hlancer:{w:'lance',cav:1,arm:1,heavy:1}};
 const ROSTER={
@@ -294,6 +297,7 @@ const ROSTER={
  chinese:['Qiang Spearman','Dao Swordsman','Ji Halberdier','Elite Dao Guard','Gong Archer','Javelin Militia','Nu Crossbowman','Light Rider','Iron Cavalry','Armoured Cavalry','Chong Ram','Traction Trebuchet','Taoist Sage'],
  ottomans:['Azap Spearman','Yaya Swordsman','Azap Pikeman','Kapıkulu Guard','Okçu Archer','Levend Skirmisher','Tüfekçi Musketeer','Akıncı Raider','Sipahi','Kapıkulu Sipahi','Siege Ram','Great Bombard','Ottoman Envoy'],
  austrians:['Grenzer Spearman','Haiduk Swordsman','Habsburg Pikeman','Tyrolean Guard','Jäger Rifleman','Pandur Skirmisher','Imperial Musketeer','Croat Rider','Cuirassier','Uhlan Lancer','Sapper Ram','Field Cannon','Imperial Diplomat'],
+ canada:['Militia Spearman','Voyageur Axeman','Fencible Pikeman','Highland Guard','Coureur Bowman','Métis Skirmisher','Canadian Rifleman','Prairie Scout','Mounted Rifles','Strathcona Lancer','Lumberjack Ram','Field Gun','Chaplain'],
  mongols:['Conscript Spearman','Tumen Swordsman','Arban Pikeman','Torguud Guard','Foot Archer','Javelin Raider','Conscript Crossbowman','Arban Scout','Torguud Rider','Heavy Torguud','Captured Ram','Hui-Hui Trebuchet','Shaman']};
 const RSLOTS=['spear','sword','pike','hsword','archer','skirm','crossbow','scout','knight','hlancer','ram','catapult','monk'];
 for(const civ in ROSTER){const c=CG[civ];ROSTER[civ].forEach((nm,i)=>{const sl=RSLOTS[i],b=UN[sl];if(!b)return;const v=Object.assign({},b,{n:nm,base:sl,civ,look:b.look||sl});
@@ -315,6 +319,8 @@ Object.assign(UN,{
  yoshitsune:HR('Minamoto no Yoshitsune','samurai','inf',{hp:400,atk:19,arm:3,spd:64,crown:'helm',cape:'#6a2a2a'}),
  yuefei:HR('Yue Fei','spear','inf',{hp:450,atk:17,arm:4,crown:'helm',cape:'#b8402f'}),
  aslihan:HR('Aslihan','sword','inf',{hp:470,atk:20,arm:4,spd:66,cape:'#b3202a',female:1,hair:'#ecd27e',gear:{hat:'circlet',hc:'#e5c25a',pl:'#c0392b',w:'scimitar',sh:'round',arm:true,armC:'#c9a25a'},d:'Ottoman hero. A blonde warrior of legendary speed with a curved sabre. Regenerates health; if she falls, clear the area to revive her.'}),
+ david:HR('David','sword','inf',{hp:540,atk:22,arm:4,rng:6,ranged:1,laser:1,fart:1,tall:1,spd:70,cd:1.1,sight:10,bonus:{b:1.6,inf:1.2,cav:1.2},cape:'#b3202a',hair:'#5a3a22',gear:{hat:'toque',hc:'#b3202a',pl:'#f2efe6',w:'none',sh:'none',arm:false},d:'Canadian hero. Very tall, shoots laser beams from his eyes and now and then lets loose a lightning-bolt fart that shocks every enemy around him. Travels with his cat Victoria.'}),
+ victoria:HR('Victoria','sword','inf',{hp:300,atk:13,arm:2,rng:5,ranged:1,laser:1,fart:1,cat:1,spd:92,cd:1,sight:9,bonus:{inf:1.2},d:'David\'s cat and loyal sidekick. Follows him everywhere, shoots laser beams from her eyes and occasionally farts lightning.'}),
  eugene:HR('Prince Eugene of Savoy','knight','cav',{hp:520,atk:18,arm:5,spd:82,cape:'#e0b13c',gear:{hat:'jager',hc:'#2a2a2e',pl:'#e0b13c',w:'scimitar',sh:'none',arm:true,armC:'#d0d4da',horse:'#3a2a1c'}}),
  leonidas:HR('Leonidas','hoplite','inf',{hp:650,atk:20,arm:6,spd:56,crown:'helm',cape:'#a01c1c'}),
  pausanias:HR('Pausanias','hoplite','inf',{hp:480,atk:17,arm:5,crown:'helm',cape:'#7a1c3a'}),
@@ -372,8 +378,12 @@ function genMap(){
 function addEnt(o){o.id=++G.nid;G.ents.set(o.id,o);return o}
 function mkRes(rt,tx,ty,amt){const r=addEnt({k:'r',rt,tx,ty,w:1,h:1,amt,max:amt,v:ri(0,2),owner:-1});occ[ty*N+tx]=r.id;return r}
 function cultOf(o){return CULT[G.P[o].cult]}
-function mkUnit(type,owner,x,y){type=civType(type,owner);const d=UN[type];const hp=Math.round(d.hp*(d.cls==='cav'&&G.P[owner].cult==='saracens'?1.15:1)*(d.hero&&owner===0&&G.mis?1.2:1)*(d.cls==='siege'&&G.P[owner].cult==='ottomans'?1.25:1));G.P[owner].stats.trained++;return addEnt({k:'u',type,owner,x,y,hp,mhp:hp,st:'idle',path:null,tgt:0,carry:0,ct:'',cd:0,face:owner?-1:1,scan:Math.random()*.5,anim:Math.random()*6,rp:0,moving:false,act:false})}
+function mkUnit(type,owner,x,y){type=civType(type,owner);const d=UN[type];const hp=Math.round(d.hp*(d.cls==='cav'&&G.P[owner].cult==='saracens'?1.15:1)*(d.hero&&owner===0&&G.mis?1.2:1)*(d.cls==='siege'&&G.P[owner].cult==='ottomans'?1.25:1));G.P[owner].stats.trained++;const __u=addEnt({k:'u',type,owner,x,y,hp,mhp:hp,st:'idle',path:null,tgt:0,carry:0,ct:'',cd:0,face:owner?-1:1,scan:Math.random()*.5,anim:Math.random()*6,rp:0,moving:false,act:false});if(type==='david')spawnCat(owner,x,y);return __u}
 function mkBld(type,owner,tx,ty,built){const d=BD[type];const b=addEnt({k:'b',type,owner,tx,ty,w:d.w,h:d.h,mhp:d.hp,hp:built?d.hp:Math.max(1,d.hp*.05),built:!!built,prog:built?1:0,q:[],rally:null,cd:0,food:(d.food||0)*(G.P[owner].cult==='chinese'?1.5:1)});for(let y=ty;y<ty+d.h;y++)for(let x=tx;x<tx+d.w;x++){(d.gate?gocc:d.flat?focc:occ)[y*N+x]=b.id}return b}
+function spawnCat(o,x,y){if(!G.ents)return;for(const e of G.ents.values())if(e.k==='u'&&e.owner===o&&e.type==='victoria')return;if((G.fallen||[]).some(f=>f.owner===o&&f.type==='victoria'))return;const w=nearWalk(Math.floor(x/T)+1,Math.floor(y/T),4);if(w)mkUnit('victoria',o,w.x*T+16,w.y*T+16)}
+function fartBolt(u){const d=UN[u.type];G.bolts=G.bolts||[];G.bolts.push({x:u.x,y:u.y,t:G.time,f:u.face||1,s:d.cat?.6:1});Snd.thud(u.x,u.y);Snd.zap&&Snd.zap(u.x,u.y);const R=(d.cat?1.6:2.3)*T,dmg=d.cat?16:28;
+ for(const e of[...G.ents.values()]){if(e.owner===u.owner||e.owner<0||e.k==='r'||e.k==='d')continue;const c=e.k==='u'?e:cen(e);if(Math.hypot(c.x-u.x,c.y-u.y)<R+(e.k==='b'?e.w*T/2:0))hit(e,dmg,u.owner,null,u,1)}
+ if(u.owner===0&&G.time-(G.fartMsg||-99)>40){G.fartMsg=G.time;toast(d.n+(d.cat?' let one rip. Lightning everywhere!':' farted a lightning bolt!'),'good')}}
 function kill(e,by){
  if(!G.ents.has(e.id))return;G.ents.delete(e.id);if(e.k==='r'&&G.rdead)G.rdead.push(e.id);
  if(e.k==='u'&&UN[e.type].hero&&!(G.mis&&e.owner===1)){G.fallen.push({type:e.type,owner:e.owner,x:e.x,y:e.y,p:0});if(e.owner===0)toast(UN[e.type].n+' has fallen! Clear nearby enemies and bring a unit close to revive.','bad')}
@@ -434,7 +444,7 @@ function approach(u,t,r,dt){
 function findRes(u,rt,R=11,from){const o=from||u;let best=null,bd=1e9;for(const e of G.ents.values()){let ok=false;if(e.k==='r'&&e.rt===rt)ok=true;else if(rt==='f'&&e.k==='b'&&e.type==='farm'&&e.built&&e.owner===u.owner){ok=!farmBusy(e,u)}if(!ok)continue;const c=cen(e);const d=Math.hypot(c.x-o.x,c.y-o.y);if(d<bd&&d<R*T){bd=d;best=e}}return best}
 function farmBusy(f,except){for(const e of G.ents.values())if(e.k==='u'&&e!==except&&e.tgt===f.id&&(e.st==='gather'||e.st==='ret'))return true;return false}
 function findDrop(u){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k!=='b'||e.owner!==u.owner||!e.built||!BD[e.type].drop)continue;const d=distE(u,e);if(d<bd){bd=d;best=e}}return best}
-function rate(u){const r={f:.7,w:.62,g:.58,s:.58}[u.ct]||.6;let m=1;const t=G.ents.get(u.tgt);if(t&&t.k==='b')m=.8;const cv2=G.P[u.owner].cult;if(cv2==='egyptians'&&(u.ct==='g'||u.ct==='s'))m*=1.2;if(cv2==='norse'&&u.ct==='w')m*=1.2;if(G.P[u.owner].ai)m*=DIFF[G.diff].gm;return r*m}
+function rate(u){const r={f:.7,w:.62,g:.58,s:.58}[u.ct]||.6;let m=1;const t=G.ents.get(u.tgt);if(t&&t.k==='b')m=.8;const cv2=G.P[u.owner].cult;if(cv2==='egyptians'&&(u.ct==='g'||u.ct==='s'))m*=1.2;if((cv2==='norse'||cv2==='canada')&&u.ct==='w')m*=1.2;if(G.P[u.owner].ai)m*=DIFF[G.diff].gm;return r*m}
 function nearestEnemy(u,R,unitsOnly){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k==='r'||e.owner===u.owner||e.owner<0)continue;if(unitsOnly&&e.k!=='u')continue;if(e.k==='b'&&BD[e.type].flat&&!unitsOnly)continue;if(u.owner===0&&e.k==='u'&&!vis[Math.floor(e.y/T)*N+Math.floor(e.x/T)])continue;let d=distE(u,e);if(e.k==='b')d+=T*2;if(d<bd&&d<=R){bd=d;best=e}}return best}
 
 function nearestEnemyB(u,R){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k!=='b'||e.owner===u.owner||BD[e.type].flat)continue;if(u.owner===0&&!exp[e.ty*N+e.tx])continue;const d=distE(u,e);if(d<bd&&d<=R){bd=d;best=e}}return best}
@@ -450,6 +460,8 @@ function monkUpdate(u,dt,t){const d=UN[u.type];u.rest=Math.max(0,(u.rest||0)-dt)
 function uUpdate(u,dt){
  const d=UN[u.type];if(d.hero&&u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+dt*(G.mis&&u.owner===0?3:1.5));if(u.type==='berserk'&&u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+dt*1.2);u.cd=Math.max(0,u.cd-dt);u.anim+=dt;u.act=false;u.scan-=dt;
  let t=u.tgt?G.ents.get(u.tgt):null;
+ if(d.fart){u.ft=(u.ft==null?rnd(5,9):u.ft)-dt;if(u.ft<=0){if(u.st==='attack'&&t&&distE(u,t)<5*T){fartBolt(u);u.ft=rnd(11,18)}else u.ft=1}}
+ if(d.cat&&u.st==='idle'){u.fl=(u.fl||0)-dt;if(u.fl<=0){u.fl=.7;let dv=null;for(const e of G.ents.values())if(e.k==='u'&&e.owner===u.owner&&e.type==='david'){dv=e;break}if(dv&&Math.hypot(dv.x-u.x,dv.y-u.y)>2.4*T&&!nearestEnemy(u,d.sight*T,false)){cmdMove(u,dv.x-18*(dv.face||1),dv.y+12)}}}
  if(d.cls==='monk'){monkUpdate(u,dt,t);return}
  const scan=()=>{if(u.scan>0||u.type==='vil'||d.cls==='monk')return null;u.scan=.45;if(d.cls==='siege')return nearestEnemyB(u,d.sight*T*2);return nearestEnemy(u,d.sight*T,false)};
  switch(u.st){
@@ -459,7 +471,7 @@ function uUpdate(u,dt){
   if(!t||t.owner===u.owner||(u.owner===0&&t.k==='u'&&!vis[Math.floor(t.y/T)*N+Math.floor(t.x/T)])){u.tgt=0;u.scan=0;const e=u.type==='vil'?null:scan();if(e){cmdAttack(u,e)}else if(u.amove){cmdMove(u,u.amove.x,u.amove.y,1)}else stop(u);break}
   const r=(d.rng+(d.ranged&&G.P[u.owner].cult==='english'?1:0))*T+10;
   if(isMil(u)&&u.home&&Math.hypot(u.x-u.home.x,u.y-u.home.y)>d.sight*T*2.2&&!u.amove&&t.k==='u'&&distE(u,t)>r){const h=u.home;u.home=null;cmdMove(u,h.x,h.y);break}
-  if(approach(u,t,r,dt)){u.act=true;const c=cen(t);u.face=c.x<u.x?-1:1;if(d.splash&&distE(u,t)<2*T)break;if(u.cd<=0){u.cd=d.cd*(d.ranged&&G.P[u.owner].cult==='nubians'?.8:1);u.swing=.25;if(d.ranged){shoot(u,t,d.atk,u.owner,d.bonus);Snd.bow(u.x,u.y)}else hit(t,d.atk,u.owner,d.bonus,u)}}
+  if(approach(u,t,r,dt)){u.act=true;const c=cen(t);u.face=c.x<u.x?-1:1;if(d.splash&&distE(u,t)<2*T)break;if(u.cd<=0){u.cd=d.cd*(d.ranged&&G.P[u.owner].cult==='nubians'?.8:1);u.swing=.25;if(d.laser){hit(t,d.atk,u.owner,d.bonus,u,1);const c2=t.k==='u'?{x:t.x,y:t.y}:cen(t);G.beams=G.beams||[];G.beams.push({u:u.id,x:u.x,y:u.y,z:d.cat?9:58,tx:c2.x,ty:c2.y,tz:t.k==='u'?14:22,t:G.time,f:u.face});Snd.zap(u.x,u.y)}else if(d.ranged){shoot(u,t,d.atk,u.owner,d.bonus);Snd.bow(u.x,u.y)}else hit(t,d.atk,u.owner,d.bonus,u)}}
   break}
  case 'gather':{
   if(!t||(t.k==='r'&&t.amt<=0)||(t.k==='b'&&(!t.built||t.owner!==u.owner))){const n=findRes(u,u.ct);if(n){u.tgt=n.id;u.path=null;u.rp=0}else if(u.carry>0){u.st='ret';u.tgt=0}else stop(u);break}
@@ -709,6 +721,8 @@ function gearHat(g,h,c,pl,hy){
  case 'kabuto':g.fillStyle=c;g.beginPath();g.arc(0,hy-.5,4.4,Math.PI,0);g.fill();g.fillRect(-6.4,hy-.8,12.8,2);g.fillStyle=pl;g.beginPath();g.moveTo(-3.6,hy-4);g.lineTo(-1,hy-8);g.lineTo(0,hy-4.5);g.lineTo(1,hy-8);g.lineTo(3.6,hy-4);g.fill();break;
  case 'redcap':g.fillStyle=c;g.beginPath();g.arc(0,hy-.6,3.9,Math.PI,0);g.fill();g.fillStyle=pl;g.beginPath();g.ellipse(0,hy-4.6,2.2,1.6,0,0,7);g.fill();break;
  case 'fur':g.fillStyle=c;g.beginPath();g.ellipse(0,hy-1.6,4.9,2.8,0,Math.PI,0);g.fill();g.fillRect(-4.9,hy-1.8,9.8,1.8);g.fillStyle=shade(c,-.25);g.beginPath();g.moveTo(-1.6,hy-3.6);g.lineTo(0,hy-7);g.lineTo(1.6,hy-3.6);g.fill();break;
+ case 'toque':g.fillStyle=c;g.beginPath();g.arc(0,hy-.2,4.3,Math.PI,0);g.fill();g.fillStyle=pl;g.fillRect(-4.4,hy-.8,8.8,1.9);g.beginPath();g.arc(0,hy-5,1.7,0,7);g.fill();break;
+ case 'stetson':g.fillStyle=c;g.beginPath();g.ellipse(0,hy-.3,7.2,1.6,0,0,7);g.fill();g.beginPath();g.moveTo(-3.6,hy-.4);g.lineTo(-3,hy-5.4);g.lineTo(0,hy-4.2);g.lineTo(3,hy-5.4);g.lineTo(3.6,hy-.4);g.fill();g.fillStyle=pl;g.fillRect(-3.6,hy-1.6,7.2,1);break;
  case 'hood':g.fillStyle=shade(c,-.1);g.beginPath();g.arc(0,hy-.4,4.4,Math.PI*.85,Math.PI*2.15);g.fill();break;
  case 'cap':g.fillStyle='#8a6a42';g.beginPath();g.arc(0,hy-.6,3.9,Math.PI,0);g.fill();break;
  case 'bork':g.fillStyle=c;g.beginPath();g.moveTo(-3.6,hy-.6);g.lineTo(-3.4,hy-9);g.quadraticCurveTo(-6.5,hy-7,-7.5,hy-2);g.lineTo(-3.6,hy-1.5);g.moveTo(-3.6,hy-.6);g.lineTo(3.6,hy-.6);g.lineTo(2.6,hy-9.5);g.lineTo(-3.4,hy-9);g.fill();g.fillStyle='#d4ad5c';g.fillRect(-.8,hy-7,1.6,6);g.fillStyle='rgba(0,0,0,.1)';g.fillRect(.6,hy-9,2,8.4);break;
@@ -745,7 +759,13 @@ function gearDraw(g,u,G2,col,sw,an){
  gearWeapon(g,G2.w,u,sw,an)}
 function drawUnit(g,u,x,y,col,sc=1.15){
  const d=UN[u.type],type=d.look||u.type,face=u.face||1,mv=u.moving,an=u.anim||0,step=mv?Math.sin(an*14):0,sw=u.act?Math.sin(an*9):0;
- g.save();g.translate(x,y);g.scale(sc,sc);g.fillStyle='rgba(0,0,0,.28)';ell(g,0,0,d.cls==='cav'||d.cls==='siege'?14:8,3.5);g.scale(face,1);
+ g.save();g.translate(x,y);g.scale(sc,sc);g.fillStyle='rgba(0,0,0,.28)';ell(g,0,0,d.cls==='cav'||d.cls==='siege'?14:d.cat?6:8,3.5);g.scale(face,1);
+ if(d.cat){const tb=mv?Math.sin(an*16)*1.2:0,fur='#8f8a84',dk='#5e5954';g.strokeStyle=dk;g.lineWidth=1.8;g.lineCap='round';g.beginPath();g.moveTo(-6,-5);g.quadraticCurveTo(-11,-8,-10+Math.sin(an*3)*1.5,-14);g.stroke();
+  g.fillStyle=fur;for(const[lx,o]of[[-4,tb],[3.5,-tb]]){g.fillRect(lx+o*.5,-4,1.6,4)}ell(g,-.5,-5.5,6.2,3.2);g.fillStyle=dk;for(const sx of[-4,-1.6,.8])g.fillRect(sx,-8.4,1,2.6);g.fillStyle='#f2efe6';ell(g,4,-4.6,1.8,1.6);
+  g.fillStyle=fur;g.beginPath();g.arc(5.4,-9.6,3.4,0,7);g.fill();g.beginPath();g.moveTo(3,-11.6);g.lineTo(3.6,-15.2);g.lineTo(5.4,-12.6);g.moveTo(6,-12.6);g.lineTo(8,-15);g.lineTo(8.2,-11.4);g.fill();g.fillStyle='#e7a0a0';g.fillRect(4,-13.4,.8,1.4);
+  const glow=u.act;g.fillStyle=glow?'#ff3030':'#9acd32';g.fillRect(5.8,-10.6,1.2,1.2);g.fillRect(7.6,-10.6,1.1,1.2);if(glow){g.fillStyle='rgba(255,60,60,.35)';g.beginPath();g.arc(7,-10,3,0,7);g.fill()}
+  g.fillStyle=col;g.fillRect(2.6,-7.2,4.4,1.2);g.restore();return}
+ if(d.tall)g.scale(1.05,1.6);
  if(type==='monk'){const rb=d.robe||'#6b4a2a';const st2=mv?Math.sin(an*14)*1.2:0;g.fillStyle=rb;g.beginPath();g.moveTo(-5.2+st2*.3,0);g.lineTo(-4.4,-15);g.quadraticCurveTo(0,-17.4,4.4,-15);g.lineTo(5.2-st2*.3,0);g.quadraticCurveTo(0,1.2,-5.2,0);g.fill();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(.8,-16,4.6,16);g.fillStyle=col;g.fillRect(-4.6,-9,9.2,1.4);
   g.fillStyle=SKIN[1];g.beginPath();g.ellipse(.6,-19.6,2.8,3.2,0,0,7);g.fill();g.fillStyle='#160e08';g.fillRect(1.9,-20.4,.9,.9);g.fillStyle=shade(rb,-.15);g.beginPath();g.arc(0,-19.8,4.2,Math.PI*.75,Math.PI*2.15);g.lineTo(-3.5,-14.5);g.fill();
   const lift=u.act?-3-Math.sin(an*5)*1.5:0;g.strokeStyle='#7a5432';g.lineWidth=1.5;g.beginPath();g.moveTo(5.2,1+lift);g.lineTo(5.6,-24+lift);g.stroke();g.fillStyle='#e5c25a';g.beginPath();g.arc(5.6,-25.5+lift,2,0,7);g.fill();g.strokeStyle=rb;g.lineWidth=2.2;g.beginPath();g.moveTo(3,-14.5);g.lineTo(5.2,-12+lift*.5);g.stroke();g.restore();return}
@@ -774,7 +794,7 @@ function drawUnit(g,u,x,y,col,sc=1.15){
  if(d.female){g.fillStyle=hair;g.beginPath();g.moveTo(-3.2,hy-1.4);g.quadraticCurveTo(-6.4,hy+3,-5.4,hy+10);g.quadraticCurveTo(-4,hy+11.5,-2.6,hy+9.5);g.quadraticCurveTo(-3.4,hy+4,-1.2,hy-.2);g.fill();g.fillStyle=shade(hair,.18);g.beginPath();g.ellipse(-.4,hy-2.2,3.1,1.5,0,Math.PI,0);g.fill()}
  if(id%3===0&&type!=='samurai'&&!d.female){g.beginPath();g.moveTo(-.8,hy+1.4);g.quadraticCurveTo(1.6,hy+4.8,3.3,hy+1.5);g.lineTo(2.7,hy+1.3);g.quadraticCurveTo(1.1,hy+2.5,-.2,hy+1.1);g.fill()}
  g.strokeStyle='rgba(18,10,4,.5)';g.lineWidth=.6;g.beginPath();g.ellipse(0,hy,3.05,3.45,0,0,7);g.stroke();
- if(d.gear){gearDraw(g,u,d.gear,col,sw,an)}
+ if(d.gear){gearDraw(g,u,d.gear,col,sw,an);if(d.laser&&u.act){g.fillStyle='rgba(255,50,50,.95)';g.fillRect(1.2,-21,1.5,1);g.fillRect(3,-21,1.4,1);g.fillStyle='rgba(255,80,80,.35)';g.beginPath();g.arc(2.8,-20.6,2.8,0,7);g.fill()}}
  else if(type==='vil'){g.fillStyle='#6b4a2a';g.beginPath();g.arc(0,-21,3.9,Math.PI,0);g.fill();
   if(u.carry>0){g.fillStyle={f:'#c8423a',w:'#8a5a2b',g:'#f0c43a',s:'#a3a7ad'}[u.ct]||'#999';g.beginPath();g.arc(-5.5,-11,3.8,0,7);g.fill()}
   if(u.act){const ang=-1+sw*.9;g.save();g.translate(3,-12);g.rotate(ang);g.strokeStyle='#6b4a2a';g.lineWidth=1.8;g.beginPath();g.moveTo(0,0);g.lineTo(9,0);g.stroke();
@@ -967,6 +987,7 @@ const Snd={c:null,on:true,ok:false,int:0,
  thud(x,y){if(!this.ok||!this.can('thud',160)||!onScreen(x,y))return;this.hit(this.c.currentTime,180,1.5,.2,.35,this.fx)},
  chop(x,y){if(!this.ok||!this.can('chop',380)||!onScreen(x,y))return;const t=this.c.currentTime;this.hit(t,900,3,.07,.22,this.fx);this.tone(320,t,.08,'triangle',.05,this.fx)},
  convert(x,y){if(!this.ok||!onScreen(x,y))return;const t=this.c.currentTime;[0,4,7,11].forEach((d,i)=>this.tone(this.f(d,2),t+i*.12,1.6,'sine',.07,this.fx,{a:.05}))},
+ zap(x,y){if(!this.ok||!this.can('zap',140)||!onScreen(x,y))return;const t=this.c.currentTime;this.tone(1400,t,.16,'sawtooth',.035,this.fx,{to:380,lp:4000})},
  bow(x,y){if(!this.ok||!this.can('bow',150)||!onScreen(x,y))return;const t=this.c.currentTime;this.hit(t,1600,1,.12,.08,this.fx)}
 };
 try{Snd.on=localStorage.getItem('hl_snd')!=='0'}catch(e){}
@@ -1008,11 +1029,11 @@ function mpStatus(t){$('mpstat').textContent=t}
 async function netInit(){let room=null;try{room=await window.claude?.use?.('room')}catch(e){}NET.room=room;NET.tried=1;
  if(!room){mpStatus("Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.");$('mphost').disabled=true;return}
  try{NET.user=await window.claude.use('user')}catch(e){}
- mpStatus('Host a match, or join one that a teammate is hosting. Both of you need the game open.');room.onPeers(()=>renderMatches());setInterval(()=>{if(!$('mpp').hidden)renderMatches()},2000);}
+ mpStatus('Host a match, or join one that a teammate is hosting. Both of you need the game open.');const oe=e=>{NET.err=(e&&e.code)||'error';renderMatches()};room.onConnection(c=>{NET.conn=c;renderMatches()},oe);room.onPeers(()=>renderMatches(),oe);setInterval(()=>{if(!$('mpp').hidden)renderMatches()},2000);}
 async function nameOf(by){if(!by||!NET.user||!NET.user.profiles)return'A player';if(NET.names[by])return NET.names[by];try{const r=await NET.user.profiles([by]);const p=Array.isArray(r)?r[0]:r&&r[by];NET.names[by]=(p&&p.name)||'A player'}catch(e){NET.names[by]='A player'}return NET.names[by]}
-function renderMatches(){const l=$('mplist');if(!l||!NET.room)return;const all=NET.room.peers();const others=all.filter(p=>!p.isMe&&p.kind==='viewer').length;
- const ps=all.filter(p=>!p.isMe&&p.presence&&p.presence.hl&&typeof p.presence.hl.code==='string');
- if(!ps.length){l.innerHTML='';const d=document.createElement('div');d.className='hint';d.style.margin='0';d.textContent='No open matches right now. '+(others?others+' other '+(others>1?'players have':'player has')+' the game open.':'Nobody else has the game open yet.');l.appendChild(d);return}
+function renderMatches(){const l=$('mplist');if(!l||!NET.room)return;const all=NET.room.peers();const others=all.filter(p=>!p.sameTab&&p.kind==='viewer').length;
+ const ps=all.filter(p=>!p.sameTab&&p.presence&&p.presence.hl&&typeof p.presence.hl.code==='string');
+ if(!ps.length){l.innerHTML='';const d=document.createElement('div');d.className='hint';d.style.margin='0';d.textContent='No open matches right now. '+(NET.err?'Could not connect to other players ('+NET.err+'). ':NET.conn===false?'Connecting to other players… ':'')+(others?others+' other '+(others>1?'players have':'player has')+' the game open.':'Nobody else has the game open yet.');l.appendChild(d);const dg=document.createElement('div');dg.className='hint';dg.style.cssText='margin:4px 0 0;opacity:.6;font-size:11px';let cn='?';try{cn=NET.room.connected()?'yes':'no'}catch(e){cn='err'}dg.textContent='build 17 · online '+cn+' · in room '+all.length+' · '+all.map(p=>(p.isMe?(p.sameTab?'me':'my-tab'):'other')+'/'+(p.kind||'?')).join(',');l.appendChild(dg);return}
  l.innerHTML='';for(const p of ps){const c=CULT[p.presence.hl.civ]?CULT[p.presence.hl.civ].n:'?';const b=document.createElement('button');const lab=n=>'Join '+n+"'s match ("+c+(p.presence.hl.reg?', Regicide':'')+')';b.textContent=lab(NET.names[p.by]||'a player');b.onclick=()=>joinMatch(p.presence.hl.code,p.peer);l.appendChild(b);
   if(p.by&&!NET.names[p.by])Promise.race([nameOf(p.by),new Promise(r=>setTimeout(()=>r(null),4000))]).then(n=>{if(n&&b.isConnected)b.textContent=lab(n)})}}
 async function hostMatch(){if(!NET.room){mpStatus(NET.tried?"Head-to-head isn't available in this view. Open the game from its own page while signed in to Claude.":'Still connecting to Claude… try again in a few seconds.');return}Snd.init();const code='hl'+Math.random().toString(36).slice(2,10);NET.role='host';NET.code=code;NET.ready=false;NET.opp=null;NET.seen=new Set();
@@ -1020,7 +1041,7 @@ async function hostMatch(){if(!NET.room){mpStatus(NET.tried?"Head-to-head isn't 
  const civ=$('mpciv').value,reg=$('mpreg')?$('mpreg').checked:false;NET.room.presence({hl:{code,civ,reg:reg?1:0}}).catch(()=>{});
  mpStatus('Waiting for an opponent… ask them to open this game, choose Head to head and join your match.');$('mphost').textContent='Cancel hosting';$('mphost').onclick=cancelHost;
  NET.mr.emit('end',null).catch(e=>{if(e&&e.code==='not_permitted'){cancelHost();mpStatus("You can join matches, but hosting needs edit access to this game. Ask Zach to host, or to give you edit access.")}});
- NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.isMe)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;
+ NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;
    if(!NET.opp&&!NET.ready){NET.opp=p.peer;const gciv=CULT[g.civ]?g.civ:'romans';NET.start={seed:(Math.random()*1e9)|0,hostCiv:civ,guestCiv:gciv,reg:reg?1:0,to:p.peer};mpStatus('Opponent found. Starting…');
     const send=()=>{if(!NET.ready&&NET.role==='host'&&NET.mr){netEmit('start',NET.start);setTimeout(send,700)}};send()}
    if(p.peer!==NET.opp)continue;
@@ -1181,10 +1202,18 @@ function render(){
   else{const r=rect(e),ak=artKey(e.type,e.owner);if(ak){if(!e.built){poly(ctx,[P(r.x0+2,r.y0+2),P(r.x1-2,r.y0+2),P(r.x1-2,r.y1-2),P(r.x0+2,r.y1-2)],'#8f7048')}drawArtBld(ctx,ak,r.x0,r.y0,dim,e.built?1:Math.max(.08,e.prog))}else if(e.built){const c=bldSprite(e.type,e.owner,dim),q=P(r.x0,r.y0);ctx.drawImage(c,q.X-c.ox,q.Y-c.oy,c.w,c.h)}else drawBld(ctx,e.type,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0,e.owner,cultOf(e.owner),e.prog,t)}
   if(dim&&e.k!=='b')ctx.globalAlpha=1}
  for(const f of G.fx){const a=(t-f.t)/1.2,q=P(f.x,f.y,f.z+a*26);ctx.globalAlpha=(1-a)*.75;ctx.fillStyle=f.s===2?'#ffe28a':a<.3?'#ffb43a':'#4a4a4a';ctx.beginPath();ctx.arc(q.X+Math.sin(f.t*9)*3,q.Y,3+a*7,0,7);ctx.fill()}ctx.globalAlpha=1;
+ G.beams=(G.beams||[]).filter(b=>G.time-b.t<.22);for(const b of G.beams){const a=1-(G.time-b.t)/.22,q1=P(b.x+(b.f||1)*3,b.y,b.z),q2=P(b.tx,b.ty,b.tz);for(const[w,c]of[[6,`rgba(255,40,40,${.25*a})`],[2.2,`rgba(255,90,90,${.95*a})`],[.9,`rgba(255,240,240,${a})`]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(q1.X-1.6,q1.Y);ctx.lineTo(q2.X,q2.Y);ctx.moveTo(q1.X+1.6,q1.Y);ctx.lineTo(q2.X,q2.Y);ctx.stroke()}ctx.fillStyle=`rgba(255,200,120,${a})`;ctx.beginPath();ctx.arc(q2.X,q2.Y,3+3*(1-a),0,7);ctx.fill()}
+ G.bolts=(G.bolts||[]).filter(b=>G.time-b.t<1.1);for(const b of G.bolts){const k=(G.time-b.t)/1.1,a=1-k,S=b.s,q=P(b.x,b.y,0),bx=q.X-b.f*7*S,by=q.Y-16*S;
+  ctx.globalAlpha=a*.5;ctx.fillStyle='#7f9a3a';for(const[ox,oy,r]of[[0,0,1],[-.6,-.4,.7],[.5,-.5,.6]]){ctx.beginPath();ctx.ellipse(bx-b.f*(10+k*30)*S+ox*16*S,by+6*S+oy*14*S-k*14*S,(10+k*26)*r*S,(6+k*14)*r*S,0,0,7);ctx.fill()}
+  ctx.globalAlpha=k<.55?1:a*2;ctx.lineJoin='round';const rs=(b.seed=b.seed||Math.random()*99);
+  for(let r=0;r<4;r++){let x0=bx,y0=by;const dir=-b.f,ang=-.9+r*.55;const pts=[[x0,y0]];for(let i=1;i<=6;i++){x0+=dir*Math.cos(ang)*(9+k*8)*S+Math.sin(rs+i*3.1+r)*6*S;y0+=Math.sin(ang)*(9+k*8)*S*.8+Math.cos(rs*2+i*2.3)*5*S;pts.push([x0,y0])}
+   for(const[w,c]of[[7*S,'rgba(255,220,60,.35)'],[3.2*S,'#ffe44a'],[1.3*S,'#ffffff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}}
+  if(k<.25){ctx.globalAlpha=(1-k*4)*.6;ctx.fillStyle='#fff8c0';ctx.beginPath();ctx.ellipse(q.X,q.Y-8*S,40*S,22*S,0,0,7);ctx.fill()}
+  ctx.globalAlpha=a*.9;ctx.strokeStyle='#ffe44a';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(q.X,q.Y,(2.3*T*K*1.41)*S*(.3+k*.7),(2.3*T*K*.71)*S*(.3+k*.7),0,0,7);ctx.stroke();ctx.globalAlpha=1}
  ctx.strokeStyle='#2b1d10';ctx.lineWidth=1.4;for(const p of G.proj){const f=p.f||0,z=(p.z0||16)*(1-f)+10*f+Math.sin(Math.PI*f)*Math.min(60,(p.d0||0)*.2);const q=P(p.x,p.y,z*(p.splash?2.2:1));if(p.splash){ctx.fillStyle='#8a8a82';ctx.beginPath();ctx.arc(q.X,q.Y,3.2,0,7);ctx.fill();p.lx=q.X;p.ly=q.Y;continue}if(p.lx!=null){const dx=q.X-p.lx,dy=q.Y-p.ly,L=Math.hypot(dx,dy)||1;ctx.beginPath();ctx.moveTo(q.X-dx/L*8,q.Y-dy/L*8);ctx.lineTo(q.X,q.Y);ctx.stroke()}p.lx=q.X;p.ly=q.Y}
- for(const[,e]of items){if(e.k==='r')continue;if(!(sel.has(e.id)||e.hp<e.mhp))continue;let x,y,w;if(e.k==='u'){const p=P(e.x,e.y);w=22;x=p.X-11;y=p.Y-(UN[e.type].cls==='cav'?72:54)-(UN[e.type].hero?7:0)}else{const r=rect(e);const q=P(r.x0,r.y0);w=Math.min(64,(r.x1-r.x0)*.8);x=P((r.x0+r.x1)/2,(r.y0+r.y1)/2).X-w/2;{const ak=artKey(e.type,e.owner);y=ak?q.Y-ART.man[ak].ay+4:q.Y-(BH[e.type]||20)-(e.type==='tower'?40:e.type==='keep'?44:30)}}
+ for(const[,e]of items){if(e.k==='r')continue;if(!(sel.has(e.id)||e.hp<e.mhp))continue;let x,y,w;if(e.k==='u'){const p=P(e.x,e.y);w=22;x=p.X-11;y=p.Y-(UN[e.type].cls==='cav'?72:UN[e.type].tall?76:UN[e.type].cat?26:54)-(UN[e.type].hero?7:0)}else{const r=rect(e);const q=P(r.x0,r.y0);w=Math.min(64,(r.x1-r.x0)*.8);x=P((r.x0+r.x1)/2,(r.y0+r.y1)/2).X-w/2;{const ak=artKey(e.type,e.owner);y=ak?q.Y-ART.man[ak].ay+4:q.Y-(BH[e.type]||20)-(e.type==='tower'?40:e.type==='keep'?44:30)}}
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-1,y-1,w+2,5);ctx.fillStyle=e.owner===0?'#7fd35a':'#e85a45';ctx.fillRect(x,y,w*Math.max(0,e.hp/e.mhp),3);if(e.k==='b'&&!e.built){ctx.fillStyle='#e8b23a';ctx.fillRect(x,y+4,w*e.prog,2)}}
- ctx.font='700 11px "Alegreya Sans",sans-serif';ctx.textAlign='center';for(const[,e]of items){if(e.k!=='u'||!UN[e.type].hero)continue;const p=P(e.x,e.y);const y=p.Y-(UN[e.type].cls==='cav'?80:62);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(UN[e.type].n,p.X+1,y+1);ctx.fillStyle=e.owner===0?'#ffe08a':'#ffb0a0';ctx.fillText(UN[e.type].n,p.X,y)}ctx.textAlign='start';
+ ctx.font='700 11px "Alegreya Sans",sans-serif';ctx.textAlign='center';for(const[,e]of items){if(e.k!=='u'||!UN[e.type].hero)continue;const p=P(e.x,e.y);const y=p.Y-(UN[e.type].cls==='cav'?80:UN[e.type].tall?84:UN[e.type].cat?36:62);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(UN[e.type].n,p.X+1,y+1);ctx.fillStyle=e.owner===0?'#ffe08a':'#ffb0a0';ctx.fillText(UN[e.type].n,p.X,y)}ctx.textAlign='start';
  for(const f of G.fallen||[]){if(f.owner===1&&!vis[ti(f.x,f.y)])continue;const q=P(f.x,f.y);ctx.save();ctx.translate(q.X,q.Y);ctx.rotate(-1.35);ctx.globalAlpha=.85;drawUnit(ctx,{type:f.type,owner:f.owner,face:1,anim:0,id:2},0,0,COL[f.owner],1.6);ctx.restore();ctx.font='700 11px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffe08a';ctx.fillText(UN[f.type].n+(f.p>0?' · reviving':' · fallen'),q.X,q.Y-26);ctx.textAlign='start'}
  if(G.mark){const q=P(G.mark.x,G.mark.y),pul=1+Math.sin(rt*3)*.06;ctx.strokeStyle='rgba(255,215,90,.9)';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(q.X,q.Y,G.mark.r*K*1.41*pul,G.mark.r*K*.71*pul,0,0,7);ctx.stroke();flag(ctx,q.X,q.Y,'#e8b23a',t);ctx.font='700 13px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffe08a';ctx.textAlign='center';ctx.fillText(G.mark.label,q.X,q.Y-30);ctx.textAlign='start'}
  if(rallyP){const q=P(rallyP.x,rallyP.y);flag(ctx,q.X,q.Y,COL[0],t)}
