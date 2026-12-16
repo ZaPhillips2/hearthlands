@@ -1519,13 +1519,15 @@ if(/[?&]ai(=|&|$)/.test(location.search)){
    if(G.time<AG.next)return;AG.next=G.time+AG.every;AG.flip^=1;const order=AG.flip?[0,1]:[1,0];
    const views={};for(const o of order)if(AG.agents[o])views[o]=HL.obs(o,{res:(AG.n[o]%10)===0});
    for(const o of order){const a=AG.agents[o];if(!a)continue;AG.n[o]++;
-    const act=c=>{if(AG.apm){if(AG.tok[o]<1)return false;AG.tok[o]--}AG.log[o].push(G.time);doCmd(o,c);return true};
+    const act=c=>{if(AG.apm){if(AG.tok[o]<1)return false;AG.tok[o]--}AG.log[o].push(G.time);if(G.netGuest&&o===0)netCmd(c);else doCmd(o,c);return true};
     try{a.think(views[o],act)}catch(e){console.error('agent '+o+' error',e);AG.err=(AG.err||0)+1;AG.lastErr=String(e&&e.stack||e)}}},
   free(x,y){if(x<1||y<1||x>=N-1||y>=N-1)return false;const i=y*N+x;return!terr[i]&&!occ[i]&&!focc[i]&&!gocc[i]},
   // spectator view: draw the whole map without touching the fog the simulation itself uses
   spectate(){const r0=render;render=function(){const sv=vis.slice(),se=exp.slice();vis.fill(1);exp.fill(1);const d=fogD.data;for(let i=0;i<N*N;i++){d[i*4]=10;d[i*4+1]=11;d[i*4+2]=8;d[i*4+3]=0}fogX.putImageData(fogD,0,0);r0();vis.set(sv);exp.set(se)}},
  };
  {const u0=update;update=function(dt){u0(dt);HL.tick(dt)}}
+ // a guest's page runs guestStep (a mirror of the host's game) instead of update, so the bot is ticked from there
+ {const g0=guestStep;guestStep=function(dt){g0(dt);HL.tick(dt)}}
  for(const f of['ai/bot.js','ai/arena.js','ai/watch.js','ai/play.js'])loadScript(f);
  function loadScript(f){const s=document.createElement('script');s.async=false;s.src=f;s.onerror=()=>console.warn('missing '+f);document.head.appendChild(s)}
 }

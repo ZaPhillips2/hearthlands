@@ -65,3 +65,11 @@ Zach's multiplayer runs the battle in the **host's** browser, and the host's own
 Notes: keep the host tab visible and in front (browsers slow hidden tabs, which slows the game for both players);
 the bot only sees what the host seat could see (fog of war) and uses `ai/champion.json`.
 It plays the host seat only, because the host is the only browser that holds the real game state.
+
+### Playing as a guest in a match somebody else hosts
+
+The same switch works when you **join** a match (`?ai&botme`, then Join and the host's code). A guest's page holds a mirror of the
+host's game (units every 0.2 s, buildings every 0.8 s), so the bot reads that mirror and sends its commands to the host exactly as your
+mouse clicks would. The host needs nothing from this branch: any copy of the game with the multiplayer code works, including `main`.
+Expect the bot to be a little less sharp than as host, because it acts on information up to a fraction of a second old. This path has
+not been tried against a real connection yet.
