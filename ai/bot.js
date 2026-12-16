@@ -19,6 +19,13 @@ const DEFAULTS = {
   foodW: 0.42, woodW: 0.33, goldW: 0.20, stoneW: 0.05, // desired share of villagers
   wSpear: 1, wSword: 1, wPike: 0.6, wHsword: 1, wArcher: 1, wSkirm: 0.4, wCrossbow: 1, wScout: 0.15, wKnight: 0.9, wHlancer: 1, wUU: 1.2,
   rangeAt: 2, stableAt: 2, barracksMax: 2, // building counts (age gated)
+  // early-army controls; the defaults switch them off so older settings files behave as before
+  floorStart: 180,      // game seconds after which a minimum army is kept up
+  floorBase: 0,         // minimum soldiers at floorStart (0 = off)
+  floorRate: 0,         // extra minimum soldiers per game minute after floorStart
+  queueDepth: 2,        // soldiers queued per military building
+  barracksPerVils: 1e9, // one more barracks per this many villagers past barracks1At (1e9 = old rule)
+  parallelBuild: 0,     // 1 = allow two military buildings under construction at once when wood is plentiful
   counter: 1.6          // how strongly the mix shifts toward counters of what it sees
 };
 
@@ -119,8 +126,11 @@ function makeBot(over) {
     }
     // military buildings
     const nb = ty => B(ty).length;
-    const wantBarr = Math.min(p.barracksMax, age >= 2 && vils.length >= 14 ? 2 : 1);
-    if (!unbuilt.some(b => BD[b.type].train && b.type !== 'tc')) {
+    const wantBarr = p.barracksPerVils < 1e8
+      ? Math.max(1, Math.min(p.barracksMax, 1 + Math.floor(Math.max(0, vils.length - p.barracks1At) / p.barracksPerVils)))
+      : Math.min(p.barracksMax, age >= 2 && vils.length >= 14 ? 2 : 1);
+    const milBuilding = b => BD[b.type].train && b.type !== 'tc';
+    if (unbuilt.filter(milBuilding).length < (p.parallelBuild && P.w >= 300 ? 2 : 1)) {
       if (nb('barracks') < 1 && vils.length >= p.barracks1At) build(ob, act, vils, 'barracks', ctr, 4, 14, S.enemyTC, 2);
       else if (age >= p.rangeAt && nb('range') < 1) build(ob, act, vils, 'range', ctr, 4, 14, S.enemyTC, 2);
       else if (age >= p.stableAt && nb('stable') < 1 && vils.length >= 14) build(ob, act, vils, 'stable', ctr, 4, 14, S.enemyTC, 2);
@@ -196,14 +206,17 @@ function makeBot(over) {
     const P = ob.res, age = ob.age;
     const W = mixWeights(ob);
     const counts = {}; for (const u of army) counts[u.base] = (counts[u.base] || 0) + 1;
+    const floor = ob.t < p.floorStart ? 0 : Math.round(p.floorBase + p.floorRate * (ob.t - p.floorStart) / 60);
+    const queuedMil = ob.blds.reduce((n, b) => n + b.q.filter(q => q.u && (UN[q.u].base || q.u) !== 'vil').length, 0);
+    const below = army.length + queuedMil < floor;
     const staging = stagingPoint(ctr);
     for (const b of done('barracks').concat(done('range'), done('stable'), done('keep'))) {
       if (!S.rallied.has(b.id)) { act({ c: 'rally', b: b.id, x: Math.round(staging.x), y: Math.round(staging.y) }); S.rallied.add(b.id); }
-      const maxQ = vils.length < 12 ? 1 : 2;
+      const maxQ = vils.length < 12 && !below ? 1 : p.queueDepth;
       if (b.q.length >= maxQ || ob.pop >= ob.cap) continue;
       const attacked = ob.foes.some(f => f.base !== 'vil' && ob.blds.some(bb => Math.hypot(f.x - cen(bb).x, f.y - cen(bb).y) < 10 * T));
-      if (!attacked && (vils.length < p.milStartVils || (S.saving && ob.foes.length === 0))) continue;
-      const foodKeep = vils.length < p.vilTarget && !attacked ? p.vilFoodReserve : 0;
+      if (!attacked && !below && (vils.length < p.milStartVils || (S.saving && ob.foes.length === 0))) continue;
+      const foodKeep = vils.length < p.vilTarget && !attacked && !below ? p.vilFoodReserve : 0;
       const opts = HL.trainList(me, b.type).filter(u => (UN[u].age || 1) <= age && !UN[u].hero);
       const scored = [];
       for (const u of opts) {

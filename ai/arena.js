@@ -39,6 +39,10 @@ function replayFrame(G, withB) {
 HL.runMatch = function (cfg) {
   const t0 = performance.now();
   const dt = cfg.dt || 0.05, maxTime = cfg.maxTime || 2400, every = cfg.sampleEvery || 30;
+  // cfg.gm overrides the built-in rival's gathering multiplier for this game only (1 = no bonus); other games get the game's own values back
+  if (!HL._gm0) HL._gm0 = HL.DIFF.map(d => d.gm);
+  HL.DIFF.forEach((d, i) => { d.gm = HL._gm0[i]; });
+  if (cfg.gm != null && cfg.builtin != null) HL.DIFF[cfg.builtin].gm = cfg.gm;
   HL.newMatch({ civ0: cfg.civ0, civ1: cfg.civ1, seed: cfg.seed, builtin: cfg.builtin });
   const mk = (o, par) => par ? HLBots.warlord(par) : null;
   const agents = [mk(0, cfg.bot0), cfg.builtin != null ? null : mk(1, cfg.bot1)];
