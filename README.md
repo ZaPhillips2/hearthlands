@@ -1,6 +1,6 @@
 # Hearthlands
 
-A browser real-time strategy game: gather resources, build a village, advance through three ages and battle a rival. 14 civilizations with their own soldiers and heroes, story campaigns (Troy, Thermopylae, Plataea, the Third Crusade), monks and diplomats, walls and gates, and an original procedural soundtrack.
+A browser real-time strategy game: gather resources, build a village, advance through three ages and battle a rival. 15 civilizations with their own soldiers and heroes (including Canada, led by the very tall David and his laser-eyed cat Victoria), online matches for 2 to 4 players with optional Regicide, story campaigns (Troy, Thermopylae, Plataea, the Third Crusade), monks and diplomats, walls and gates, and an original procedural soundtrack.
 
 ## Play locally
 
@@ -11,6 +11,22 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000.
+
+## Host it (free)
+
+It's a fully static site: no build step, no server code. Point any static host at the repo root on `main`:
+
+- **Cloudflare Pages:** Create project → Connect to Git → this repo → Framework preset *None*, build command empty, output directory `/`.
+- **Netlify:** Add new site → Import from Git → this repo → build command empty, publish directory `.`.
+- **GitHub Pages** (needs a public repo or a paid plan): Settings → Pages → Deploy from branch → `main` / root.
+
+## Multiplayer
+
+Open **Head to head**, type your name, pick your people and click **Host a match**. Share the 4-letter code or the link it gives you; friends open the link (or enter the code) and click **Join**. When everyone's in (2 to 4 players), the host clicks **Start match**. Free-for-all: last one standing wins. Tick **Regicide** to give everyone a King; lose yours and you're out.
+
+Players connect browser-to-browser (WebRTC via [PeerJS](https://peerjs.com)), using PeerJS's free public signalling server. The host's browser runs the battle, so the host should have the steadiest connection. On claude.ai the game uses Claude's own player connection instead.
+
+To test against your own PeerJS server, add `?peerhost=HOST&peerport=PORT` to the URL.
 
 ## Controls
 
