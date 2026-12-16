@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hearthlands AI report</title>
+<meta name="claude:search" content="Progress report for a computer player in a real-time strategy game: win rates against the game's built-in rivals, a chart of the player tuning itself over generations, recorded battle videos, and a replay viewer that plays whole games at up to 128 times speed. Dark parchment look with blue and red armies on a top-down map.">
+<style>
+:root{--bg:#14110c;--panel:#1e1a12;--line:#4a3f2a;--ink:#efe4c8;--mute:#a99a76;--gold:#ffd36b;--p0:#4f8df0;--p1:#e0523f;--ok:#7fcf7f;--bad:#e0523f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}h1{font:700 26px Georgia,serif;color:var(--gold);margin:6px 0 2px}h2{font:700 19px Georgia,serif;color:var(--gold);margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p.sub{color:var(--mute);margin:0 0 12px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.card .n{font:700 28px Georgia,serif}.card .l{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px}th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #2c2618}th{color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.win{color:var(--ok)}.loss{color:var(--bad)}.note{color:var(--mute);font-size:13px}
+canvas{max-width:100%;display:block}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+button,select{background:#3a3020;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}button.on{background:#7a5f24}input[type=range]{width:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}
+.grid2{display:grid;grid-template-columns:minmax(0,640px) 1fr;gap:12px}@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+code,pre{background:#0d0b08;border-radius:5px;padding:2px 5px;font-size:12.5px}pre{padding:8px;overflow:auto}
+</style></head><body><main>
+<h1 id="title">Hearthlands AI report</h1><p class="sub" id="sub"></p>
+<div class="cards" id="cards"></div>
+<h2>What the results say</h2><ul id="find"></ul>
+<h2>How it is doing</h2><p class="note" id="valnote"></p><div id="val"></div>
+<h2>Progress while tuning itself</h2><p class="note">Each generation the current best bot is varied, and the variants play the built-in Hard rival and the current best bot on fresh maps. A variant replaces the best only if it clearly wins. Each generation uses new seeds, so single points are noisy (8 games each).</p>
+<div class="panel"><canvas id="evo" width="940" height="260"></canvas></div><div id="evotable" style="margin-top:8px"></div>
+<h2>Battle videos</h2><p class="note">Sped up: slower while soldiers are dying, faster while both sides build up. Blue is the AI; red is the game&#39;s own Hard rival.</p><div id="vids"></div>
+<h2>Watch a game at accelerated speed</h2>
+<div class="ctl"><select id="rsel"></select><button id="play">Play</button><span id="spd"></span><span id="clock" class="note"></span></div>
+<input type="range" id="scrub" min="0" max="1000" value="0">
+<div class="grid2"><div><canvas id="map" width="640" height="640" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#0d0b08"></canvas>
+<div class="legend note"><span style="background:var(--p0)"></span>left side <span style="background:var(--p1)"></span>right side &nbsp; small dot = villager, larger = soldier, ring = hero, square = building</div></div>
+<div><div class="panel"><canvas id="ch1" width="320" height="130"></canvas></div><div class="panel" style="margin-top:8px"><canvas id="ch2" width="320" height="130"></canvas></div><div class="panel note" style="margin-top:8px" id="rinfo"></div></div></div>
+<h2>Tuned settings</h2><p class="note">Only the numbers that differ from the starting bot.</p><div id="params"></div>
+<h2>Reproduce</h2><pre id="repro"></pre>
+</main>
+<script>
+const DATA=/*DATA*/null;
+const $=id=>document.getElementById(id),C0='#4f8df0',C1='#e0523f';
+$('title').textContent=DATA.title;$('sub').textContent=DATA.subtitle;
+// ---- cards + validation
+$('cards').innerHTML=DATA.cards.map(c=>`<div class="card"><div class="n" style="color:${c.color||'var(--ink)'}">${c.n}</div><div class="l">${c.l}</div></div>`).join('');
+$('valnote').textContent=DATA.valnote;
+$('find').innerHTML=(DATA.findings||[]).map(f=>'<li>'+f+'</li>').join('');
+$('vids').innerHTML=(DATA.videos||[]).map(v=>`<div class="panel" style="margin-bottom:10px"><b>${v.title}</b><video controls preload="metadata" playsinline style="width:100%;margin-top:6px;border-radius:6px" src="${v.src}"></video></div>`).join('')||'<p class="note">No videos.</p>';
+$('val').innerHTML='<table><tr><th>Opponent</th><th class="num">Games</th><th class="num">Won</th><th class="num">Lost</th><th class="num">Timed out</th><th class="num">Median win time</th></tr>'+DATA.validation.map(v=>`<tr><td>${v.label}</td><td class="num">${v.games}</td><td class="num win">${v.wins}</td><td class="num loss">${v.losses}</td><td class="num">${v.draws}</td><td class="num">${v.medianWin||'–'}</td></tr>`).join('')+'</table>';
+// ---- evolution chart
+(function(){const g=DATA.evolve;if(!g||!g.length){$('evo').parentNode.style.display='none';return}
+const c=$('evo'),x=c.getContext('2d'),W=c.width,H=c.height,L=44,R=10,T=14,B=30,n=g.length,nb=g[0].champion.builtinGames||8;
+x.fillStyle='#a99a76';x.font='12px system-ui';x.strokeStyle='#2c2618';
+for(let i=0;i<=4;i++){const y=T+(H-T-B)*(1-i/4);x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillText(Math.round(100*i/4)+'%',6,y+4)}
+const px=i=>L+(W-L-R)*(n<2?.5:i/(n-1)),py=v=>T+(H-T-B)*(1-v);
+g.forEach((e,i)=>{x.fillText(e.gen+1,px(i)-4,H-12)});x.fillText('generation',W/2-24,H-1);
+const line=(f,col)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();g.forEach((e,i)=>{const v=f(e);i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v))});x.stroke();g.forEach((e,i)=>{x.fillStyle=col;x.beginPath();x.arc(px(i),py(f(e)),3.5,0,7);x.fill()})};
+line(e=>e.champion.builtinWins/e.champion.builtinGames,'#ffd36b');
+g.forEach((e,i)=>{const b=e.candidates.reduce((m,c)=>c.builtinWins>m?c.builtinWins:m,0)/e.champion.builtinGames;x.strokeStyle='#6a8ab5';x.lineWidth=1.5;x.beginPath();x.arc(px(i),py(b),5,0,7);x.stroke();if(e.promoted){x.fillStyle='#7fcf7f';x.fillText('▲',px(i)-5,py(Math.max(b,e.champion.builtinWins/e.champion.builtinGames))-10)}});
+x.fillStyle='#ffd36b';x.fillText('● best bot so far: share of games won vs the built-in Hard rival',L+6,T+2);x.fillStyle='#6a8ab5';x.fillText('○ best variant that generation   ▲ variant promoted',L+6,T+18);
+$('evotable').innerHTML='<table><tr><th class="num">Gen</th><th class="num">Best bot vs Hard</th><th class="num">Best variant vs Hard</th><th class="num">Variant vs best bot</th><th>Outcome</th></tr>'+g.map(e=>{const b=e.candidates.find(c=>c.name===e.bestCandidate);return `<tr><td class="num">${e.gen+1}</td><td class="num">${e.champion.builtinWins}/${e.champion.builtinGames}</td><td class="num">${b.builtinWins}/${b.builtinGames}</td><td class="num">${b.duelWins}/${b.duelGames}</td><td>${e.promoted?'<span class="win">promoted</span>':'kept current'}</td></tr>`}).join('')+'</table>'})();
+// ---- params
+(function(){const rows=DATA.params;$('params').innerHTML=rows.length?'<table><tr><th>Setting</th><th class="num">Start</th><th class="num">Tuned</th><th>Meaning</th></tr>'+rows.map(r=>`<tr><td><code>${r.k}</code></td><td class="num">${r.from}</td><td class="num">${r.to}</td><td class="note">${r.what||''}</td></tr>`).join('')+'</table>':'<p class="note">No changes from the starting settings yet.</p>'})();
+$('repro').textContent=DATA.repro;
+// ---- replay viewer
+const R={list:DATA.replays,cur:null,t:0,speed:16,playing:false,last:0};
+const SPEEDS=[1,4,16,64,128];$('spd').innerHTML=SPEEDS.map(s=>`<button data-s="${s}">${s}×</button>`).join(' ');
+$('spd').onclick=e=>{const s=+e.target.dataset.s;if(s){R.speed=s;mark()}};const mark=()=>[...$('spd').children].forEach(b=>b.classList.toggle('on',+b.dataset.s===R.speed));mark();
+$('rsel').innerHTML=R.list.map((r,i)=>`<option value="${i}">${r.label}</option>`).join('');
+async function unpack(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const s=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(s).text())}
+async function load(i){R.playing=false;$('play').textContent='Play';const r=R.list[i];if(!r)return;if(!r.data)r.data=await unpack(r.b64);R.cur=r;R.t=0;R.fi=0;
+ const m=r.data.meta;R.terr=document.createElement('canvas');R.terr.width=R.terr.height=640;const g=R.terr.getContext('2d'),s=640/m.N;
+ for(let y=0;y<m.N;y++)for(let x=0;x<m.N;x++){const v=m.terr[y*m.N+x];g.fillStyle=v==='1'?'#2c5f86':v==='2'?'#6b6458':((x*7+y*13)%5?'#4a6a34':'#4f7036');g.fillRect(x*s,y*s,s+.5,s+.5)}
+ const col={w:'#27401d',g:'#e8c23a',s:'#a9adb3',f:'#c4543d'};for(let i=0;i<m.res.length;i+=3){g.fillStyle=col[m.res[i]]||'#fff';const rs=m.res[i]==='w'?s*.8:s*.9;g.fillRect(m.res[i+1]*s+(s-rs)/2,m.res[i+2]*s+(s-rs)/2,rs,rs)}
+ $('rinfo').innerHTML=r.info;$('scrub').max=Math.floor(r.data.frames[r.data.frames.length-1].t);$('scrub').value=0;draw()}
+$('rsel').onchange=()=>load(+$('rsel').value);$('play').onclick=()=>{if(!R.cur)return;R.playing=!R.playing;R.last=performance.now();$('play').textContent=R.playing?'Pause':'Play';if(R.playing&&R.t>=+$('scrub').max)R.t=0};
+$('scrub').oninput=()=>{R.t=+$('scrub').value;draw()};
+function frameAt(t){const F=R.cur.data.frames;let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;F[m].t<=t?lo=m:hi=m-1}return lo}
+function lastB(i){const F=R.cur.data.frames;while(i>0&&!F[i].b)i--;return F[i].b||[]}
+function draw(){const r=R.cur;if(!r)return;const D=r.data,F=D.frames,i=frameAt(R.t),a=F[i],b=F[Math.min(i+1,F.length-1)],k=b.t>a.t?Math.min(1,(R.t-a.t)/(b.t-a.t)):0,s=640/D.meta.N,g=$('map').getContext('2d');
+ g.drawImage(R.terr,0,0);const bl=lastB(i),bt=D.meta.btypes;
+ for(let j=0;j<bl.length;j+=9){const o=bl[j+2],tx=bl[j+3],ty=bl[j+4],w=bl[j+5],h=bl[j+6],built=bl[j+8];if(bt[bl[j+1]]==='farm'){g.fillStyle=o?'rgba(224,82,63,.35)':'rgba(79,141,240,.35)';g.fillRect(tx*s,ty*s,w*s,h*s);continue}
+  g.fillStyle=o?(built?'#a63a2c':'rgba(166,58,44,.35)'):(built?'#2f62b8':'rgba(47,98,184,.35)');g.fillRect(tx*s+1,ty*s+1,w*s-2,h*s-2);g.strokeStyle=o?C1:C0;g.lineWidth=1.5;g.strokeRect(tx*s+1,ty*s+1,w*s-2,h*s-2);if(bt[bl[j+1]]==='tc'){g.fillStyle='#fff';g.fillRect((tx+w/2)*s-2,(ty+h/2)*s-2,4,4)}}
+ const pos=new Map();for(let j=0;j<b.u.length;j+=6)pos.set(b.u[j],[b.u[j+3],b.u[j+4]]);
+ for(let j=0;j<a.u.length;j+=6){const id=a.u[j],cls=a.u[j+1],o=a.u[j+2];let x=a.u[j+3],y=a.u[j+4];const p=pos.get(id);if(p&&k){x+=(p[0]-x)*k;y+=(p[1]-y)*k}x=x/10*s;y=y/10*s;
+  g.fillStyle=o?C1:C0;const rad=cls===0?1.6:cls===6?4.2:cls===4?3.8:2.8;g.globalAlpha=cls===0?.8:1;g.beginPath();if(cls===3){g.moveTo(x,y-rad-1);g.lineTo(x+rad+1,y+rad);g.lineTo(x-rad-1,y+rad);g.closePath()}else if(cls===2){g.rect(x-rad+.5,y-rad+.5,rad*2-1,rad*2-1)}else g.arc(x,y,rad,0,7);g.fill();g.globalAlpha=1;if(cls===6){g.strokeStyle='#ffd36b';g.lineWidth=1.5;g.beginPath();g.arc(x,y,rad+2,0,7);g.stroke()}}
+ const mm=Math.floor(R.t/60),ss=String(Math.floor(R.t%60)).padStart(2,'0');$('clock').textContent=mm+':'+ss+' game time';$('scrub').value=Math.floor(R.t);charts()}
+function charts(){const S=R.cur.series;[['ch1','Army value (resources spent on soldiers)',p=>p.armyValue],['ch2','Villagers',p=>p.vils]].forEach(([id,name,f])=>{const c=$(id),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);const mx=Math.max(10,...S.map(s=>Math.max(f(s.p[0]),f(s.p[1])))),T=+$('scrub').max||1;
+ x.fillStyle='#a99a76';x.font='11px system-ui';x.fillText(name+'  (max '+mx+')',4,12);
+ [[C0,0],[C1,1]].forEach(([col,k])=>{x.strokeStyle=col;x.lineWidth=1.8;x.beginPath();S.forEach((s,i)=>{const X=4+s.t/T*(W-8),Y=H-4-f(s.p[k])/mx*(H-24);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
+ x.strokeStyle='#ffd36b';x.beginPath();const cx=4+R.t/T*(W-8);x.moveTo(cx,16);x.lineTo(cx,H-2);x.stroke()})}
+function loop(now){if(R.playing&&R.cur){R.t+=(now-R.last)/1000*R.speed;const end=+$('scrub').max;if(R.t>=end){R.t=end;R.playing=false;$('play').textContent='Play'}draw()}R.last=now;requestAnimationFrame(loop)}
+if(R.list.length){load(0)}else{$('rsel').parentNode.innerHTML='<span class="note">No replays recorded.</span>'}requestAnimationFrame(loop);
+</script></body></html>

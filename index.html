@@ -648,7 +648,7 @@ function checkWin(){const alive=G.P.map(()=>0),king=G.P.map(()=>0);for(const e o
  const live=G.P.map((_,o)=>o).filter(o=>!G.out.includes(o));if(live.length<=1)endGame(live[0]===0,false,live.length?(live[0]===0?'You are the last one standing. The valley is yours.':pName(live[0])+' is the last one standing.'):'')}
 function dispName(e){return e.type==='king'&&G&&G.pvp?'King '+pName(e.owner):UN[e.type].n}
 function pName(o){const n=G.pvp&&G.pvp.names&&G.pvp.names[o];return n||cultOf(o).n}
-function endGame(win,resign,why){if(G.over)return;G.over=true;const s=G.P[0].stats;Snd.sting(win);$('etitle').textContent=G.mis?(win?'Mission complete':'Mission failed'):win?'Victory':'Defeat';$('etitle').style.color=win?'#ffd36b':'#ff8a74';
+function endGame(win,resign,why){if(G.over)return;G.over=true;G.win=win;const s=G.P[0].stats;Snd.sting(win);$('etitle').textContent=G.mis?(win?'Mission complete':'Mission failed'):win?'Victory':'Defeat';$('etitle').style.color=win?'#ffd36b':'#ff8a74';
  $('etext').textContent=win?`The ${cultOf(1).n} have been driven from the valley. The ${cultOf(0).n} hold the valley.`:resign?'You laid down your banner.':`Your last hall has fallen to the ${cultOf(1).n}.`;if(G.pvp&&!why)$('etext').textContent=win?'You are the last one standing.':resign?'You laid down your banner.':'Your people have been driven from the valley.';
  if(why&&!G.mis)$('etext').textContent=why;
  if(G.pvp&&NET.role==='host'){const live=G.P.map((_,o)=>o).filter(o=>!G.out.includes(o));const w=resign?-1:live.length===1?live[0]:win?0:-1;for(let i=0;i<4;i++)setTimeout(()=>send('end',{w}),i*400)}
@@ -1488,6 +1488,66 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
    if(started){renderPanel(panelDirty);if(place==='wall')syncMode()}panelDirty=0;drawMini();if(G.mis)renderObjs()}}
  requestAnimationFrame(frame)}
 initSpr();resize();newGame('romans',1);netInit();loadArt();G.P[0].ai=false;fogCalc();exp.fill(1);fogCalc();showStart();requestAnimationFrame(frame);
+
+// ---------- AI hook: inactive unless the page is opened with ?ai (see ai/README.md)
+// Exposes a small control surface (window.HL) so a program can play either side. Everything an
+// agent sees is filtered by that player's own fog of war; everything it does goes through doCmd,
+// the same command path a human click or the head-to-head guest uses.
+if(/[?&]ai(=|&|$)/.test(location.search)){
+ const FG=[null,null],SEEN=[new Map(),new Map()],SPD=[1,1];let AG=null;
+ function hlVis(o){ // tiles currently visible to player o; also records tiles ever explored
+  const v=new Uint8Array(N*N),ex=FG[o]||(FG[o]=new Uint8Array(N*N));
+  for(const e of G.ents.values()){if(e.owner!==o)continue;const s=e.k==='u'?UN[e.type].sight:(BD[e.type].sight||3)+(e.built?0:-1);const cx=e.k==='u'?e.x/T:e.tx+e.w/2,cy=e.k==='u'?e.y/T:e.ty+e.h/2;
+   for(let y=Math.max(0,Math.floor(cy-s));y<=Math.min(N-1,cy+s);y++)for(let x=Math.max(0,Math.floor(cx-s));x<=Math.min(N-1,cx+s);x++)if((x+.5-cx)**2+(y+.5-cy)**2<=s*s){v[y*N+x]=1;ex[y*N+x]=1}}
+  return v}
+ const unitView=e=>({id:e.id,type:e.type,base:baseOf(e.type),cls:UN[e.type].cls,x:e.x,y:e.y,hp:e.hp,mhp:e.mhp,st:e.st,tgt:e.tgt,carry:e.carry,ct:e.ct,hero:!!UN[e.type].hero});
+ const bldView=e=>({id:e.id,type:e.type,tx:e.tx,ty:e.ty,w:e.w,h:e.h,hp:e.hp,mhp:e.mhp,built:e.built,prog:e.prog,q:e.q.map(q=>q.age?{age:q.age,t:q.t}:{u:q.u,t:q.t})});
+ const HL=window.HL={
+  N,T,UN,BD,AGEUP,DIFF,CULT,AGES,HEROES,
+  get G(){return G},get terr(){return terr},get paused(){return paused},
+  // start a match. civ0/civ1: civilization keys. builtin: 0-3 puts the game's own computer rival on side 1.
+  newMatch(o){newGame(o.civ0,o.builtin!=null?o.builtin:2,null,{role:'host',seed:o.seed|0,foe:o.civ1,reg:0});
+   if(o.builtin!=null){G.pvp=null;G.P[1].ai=true}
+   FG[0]=FG[1]=null;SEEN[0].clear();SEEN[1].clear();SPD[0]=SPD[1]=1;started=true;paused=false;$('start').hidden=true;$('end').hidden=true;$('objs').hidden=true;return G},
+  update(dt){update(dt)},
+  cmd(o,c){doCmd(o,c)},
+  setSpeed(x){speed=x},setPaused(b){paused=!!b},
+  // civilization-specific unit keys a building can train for player o (what doCmd 'train' expects)
+  trainList(o,type){return(BD[type].train||[]).map(x=>civType(x==='UU'?uuOf(o):x,o))},
+  canPlace(type,tx,ty,o){return canPlace(type,tx,ty,o)},
+  unitCost(t){return UN[t].cost},
+  // everything player o is allowed to know right now. Enemies appear only while visible;
+  // enemy buildings are remembered at their last-seen state until the tile is seen empty.
+  obs(o,opt){opt=opt||{};const v=hlVis(o),ex=FG[o],P=G.P[o],units=[],blds=[],foes=[],res=[],mem=SEEN[o];
+   for(const e of G.ents.values()){
+    if(e.k==='u'){if(e.owner===o)units.push(unitView(e));else if(e.owner>=0&&v[Math.floor(e.y/T)*N+Math.floor(e.x/T)]){const u=unitView(e);u.owner=e.owner;foes.push(u)}}
+    else if(e.k==='b'){if(e.owner===o)blds.push(bldView(e));else if(e.owner>=0){let seen=false;for(let y=e.ty;y<e.ty+e.h&&!seen;y++)for(let x=e.tx;x<e.tx+e.w;x++)if(v[y*N+x]){seen=true;break}
+      if(seen){const b=bldView(e);b.owner=e.owner;b.k='b';mem.set(e.id,b)}}}
+    else if(e.k==='r'&&opt.res&&ex[e.ty*N+e.tx])res.push({id:e.id,rt:e.rt,tx:e.tx,ty:e.ty,amt:e.amt})}
+   const eb=[];for(const[id,b]of mem){let seen=false;for(let y=b.ty;y<b.ty+b.h&&!seen;y++)for(let x=b.tx;x<b.tx+b.w;x++)if(v[y*N+x]){seen=true;break}
+    if(seen&&!G.ents.has(id)){mem.delete(id);continue}b.live=seen;eb.push(b)}
+   return{t:G.time,o,cult:P.cult,age:P.age,res:{...P.res},pop:G.pop[o],cap:G.cap[o],units,blds,foes,foeBlds:eb,resNodes:opt.res?res:null,explored:ex,vis:v,stats:{...P.stats}}},
+  // run agents inside the sim: agents[o]={name,think(obs,act)}. opt: thinkEvery (s of game time), apm (cap per player, default none)
+  attach(agents,opt){opt=opt||{};AG={agents,every:opt.thinkEvery||.5,apm:opt.apm||0,next:0,flip:0,tok:[0,0],n:[0,0],log:[[],[]]};agents.forEach((a,o)=>{if(a&&a.init)a.init(o,opt.seed)});return AG},
+  get agentState(){return AG},
+  // read-only view of the multiplayer state, so ai/play.js can tell when this page is hosting a started match
+  get net(){return{role:NET.role,ready:NET.ready}},
+  tick(dt){if(!AG||!G||G.over)return;for(const o of[0,1])if(AG.apm)AG.tok[o]=Math.min(AG.apm/60*4,AG.tok[o]+AG.apm/60*dt);
+   if(G.time<AG.next)return;AG.next=G.time+AG.every;AG.flip^=1;const order=AG.flip?[0,1]:[1,0];
+   const views={};for(const o of order)if(AG.agents[o])views[o]=HL.obs(o,{res:(AG.n[o]%10)===0});
+   for(const o of order){const a=AG.agents[o];if(!a)continue;AG.n[o]++;
+    const act=c=>{if(AG.apm){if(AG.tok[o]<1)return false;AG.tok[o]--}AG.log[o].push(G.time);if(G.netGuest&&o===0)netCmd(c);else doCmd(o,c);return true};
+    try{a.think(views[o],act)}catch(e){console.error('agent '+o+' error',e);AG.err=(AG.err||0)+1;AG.lastErr=String(e&&e.stack||e)}}},
+  free(x,y){if(x<1||y<1||x>=N-1||y>=N-1)return false;const i=y*N+x;return!terr[i]&&!occ[i]&&!focc[i]&&!gocc[i]},
+  // spectator view: draw the whole map without touching the fog the simulation itself uses
+  spectate(){const r0=render;render=function(){const sv=vis.slice(),se=exp.slice();vis.fill(1);exp.fill(1);const d=fogD.data;for(let i=0;i<N*N;i++){d[i*4]=10;d[i*4+1]=11;d[i*4+2]=8;d[i*4+3]=0}fogX.putImageData(fogD,0,0);r0();vis.set(sv);exp.set(se)}},
+ };
+ {const u0=update;update=function(dt){u0(dt);HL.tick(dt)}}
+ // a guest's page runs guestStep (a mirror of the host's game) instead of update, so the bot is ticked from there
+ {const g0=guestStep;guestStep=function(dt){g0(dt);HL.tick(dt)}}
+ for(const f of['ai/bot.js','ai/arena.js','ai/watch.js','ai/play.js'])loadScript(f);
+ function loadScript(f){const s=document.createElement('script');s.async=false;s.src=f;s.onerror=()=>console.warn('missing '+f);document.head.appendChild(s)}
+}
 }
 </script>
 </body></html>
