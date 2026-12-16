@@ -581,7 +581,7 @@ function aiTick(){if(G.pvp)return;if(G.mis&&!G.mis.def.eco){aiDefend();return}
   if(!r&&bt==='f'){const f=aiBuild('farm',tcc,v);if(f){cnt.f++;continue}bt='w';r=findRes(v,'w',60)}
   if(!r)r=findRes(v,'w',80);if(r){cmdGather(v,r);cnt[bt]++}}
  // military
- for(const b of bl){if(!b.built||!BD[b.type].train||b.type==='tc')continue;if(b.q.length>=2||mil.length>=D.army)continue;const opts=BD[b.type].train.map(x=>civType(x==='UU'?uuOf(o):x,o)).filter(x=>(UN[x].age||1)<=P.age&&!(baseOf(x)==='monk'&&cnt(o,e=>baseOf(e.type)==='monk')>=3)&&!(baseOf(x)==='catapult'&&cnt(o,e=>baseOf(e.type)==='catapult')>=2));if(!opts.length)continue;let ut=opts[ri(0,opts.length-1)];const c=costOf(o,ut);
+ for(const b of bl){if(!b.built||!BD[b.type].train||b.type==='tc')continue;if(b.q.length>=2||mil.length>=D.army)continue;const opts=BD[b.type].train.map(x=>civType(x==='UU'?uuOf(o):x,o)).filter(x=>(UN[x].age||1)<=P.age&&!(baseOf(x)==='monk'&&ownCnt(o,e=>baseOf(e.type)==='monk')>=3)&&!(baseOf(x)==='catapult'&&ownCnt(o,e=>baseOf(e.type)==='catapult')>=2));if(!opts.length)continue;let ut=opts[ri(0,opts.length-1)];const c=costOf(o,ut);
   const reserve=vils.length<D.vil?60:0;if(afford(o,c)&&spare(c)&&P.res.f-(c.f||0)>=reserve*.5){pay(o,c);b.q.push({u:ut,t:0})}}
  // defence
  const threats=all.filter(e=>e.k==='u'&&e.owner===0&&bl.some(b=>distE(e,b)<10*T));
@@ -1144,6 +1144,7 @@ function clearRes(){for(const e of[...G.ents.values()])if(e.k==='r')rmEnt(e)}
 const alive=id=>id&&G.ents.has(id);
 const owns=(o,f)=>[...G.ents.values()].some(e=>e.owner===o&&f(e));
 const cnt=(o,f)=>[...G.ents.values()].filter(e=>e.owner===o&&f(e)).length;
+const ownCnt=cnt; // aiTick has a local named cnt that hides the helper, so it calls this alias
 function say(who,txt){toast(who+': '+txt,'good')}
 function sendWave(us){if(!us.length)return;const cx=us.reduce((a,u)=>a+u.x,0)/us.length,cy=us.reduce((a,u)=>a+u.y,0)/us.length;let best=null,bd=1e9;for(const e of G.ents.values()){if(e.owner!==0||(e.k==='b'&&(BD[e.type].flat||e.type==='wall')))continue;let d=Math.hypot(cen(e).x-cx,cen(e).y-cy);if(d<bd){bd=d;best=e}}if(!best)return;const c=cen(best);for(const u of us){cmdMove(u,c.x+rnd(-30,30),c.y+rnd(-30,30),1);u.wave=1;u.home=null}}
 function misTick(){const M=G.mis;if(!M||G.over)return;const v=M.v;
