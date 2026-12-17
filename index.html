@@ -106,7 +106,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <div id="mphostbox"><div style="margin:10px 0"><label class="chk"><input type="checkbox" id="mpreg"> Regicide: everyone gets a King, and losing yours knocks you out</label></div>
      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="mphost">Host a match</button></div></div>
     <div id="mplobby" hidden><div class="lbl">Players <span id="mpcount"></span></div><div id="mpplayers" class="ml"></div><div id="mpshare" class="hint" style="margin:8px 0"></div>
-     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="go" id="mpstart">Start match</button><button class="go ghost" id="mpleave">Leave</button></div></div>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="go ghost" id="mpaddai">+ Add computer player</button><button class="go" id="mpstart">Start match</button><button class="go ghost" id="mpleave">Leave</button></div></div>
     <div id="mpjoinbox"><div id="mpcodebox" hidden><div class="lbl">Join with a code</div><div class="mprow"><input id="mpcode" class="sel" maxlength="8" placeholder="e.g. K7Q2" style="text-transform:uppercase"><button class="go" id="mpjoinb">Join</button></div></div>
      <div id="mplistbox"><div class="lbl">Open matches</div><div id="mplist" class="ml"></div></div></div></div>
    <div id="stp" hidden><div class="camps" id="camps"></div><p class="hint">Missions unlock in order. Heroes regenerate health; if one falls, clear nearby enemies and bring a unit to them to revive.</p></div>
@@ -458,7 +458,7 @@ function approach(u,t,r,dt){
 function findRes(u,rt,R=11,from){const o=from||u;let best=null,bd=1e9;for(const e of G.ents.values()){let ok=false;if(e.k==='r'&&e.rt===rt)ok=true;else if(rt==='f'&&e.k==='b'&&e.type==='farm'&&e.built&&e.owner===u.owner){ok=!farmBusy(e,u)}if(!ok)continue;const c=cen(e);const d=Math.hypot(c.x-o.x,c.y-o.y);if(d<bd&&d<R*T){bd=d;best=e}}return best}
 function farmBusy(f,except){for(const e of G.ents.values())if(e.k==='u'&&e!==except&&e.tgt===f.id&&(e.st==='gather'||e.st==='ret'))return true;return false}
 function findDrop(u){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k!=='b'||e.owner!==u.owner||!e.built||!BD[e.type].drop)continue;const d=distE(u,e);if(d<bd){bd=d;best=e}}return best}
-function rate(u){const r={f:.7,w:.62,g:.58,s:.58}[u.ct]||.6;let m=1;const t=G.ents.get(u.tgt);if(t&&t.k==='b')m=.8;const cv2=G.P[u.owner].cult;if(cv2==='egyptians'&&(u.ct==='g'||u.ct==='s'))m*=1.2;if((cv2==='norse'||cv2==='canada')&&u.ct==='w')m*=1.2;if(G.P[u.owner].ai)m*=DIFF[G.diff].gm;return r*m}
+function rate(u){const r={f:.7,w:.62,g:.58,s:.58}[u.ct]||.6;let m=1;const t=G.ents.get(u.tgt);if(t&&t.k==='b')m=.8;const cv2=G.P[u.owner].cult;if(cv2==='egyptians'&&(u.ct==='g'||u.ct==='s'))m*=1.2;if((cv2==='norse'||cv2==='canada')&&u.ct==='w')m*=1.2;if(G.P[u.owner].ai)m*=DIFF[G.P[u.owner].diff??G.diff].gm;return r*m}
 function nearestEnemy(u,R,unitsOnly){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k==='r'||e.owner===u.owner||e.owner<0)continue;if(unitsOnly&&e.k!=='u')continue;if(e.k==='b'&&BD[e.type].flat&&!unitsOnly)continue;if(u.owner===0&&e.k==='u'&&!vis[Math.floor(e.y/T)*N+Math.floor(e.x/T)])continue;let d=distE(u,e);if(e.k==='b')d+=T*2;if(d<bd&&d<=R){bd=d;best=e}}return best}
 
 function nearestEnemyB(u,R){let best=null,bd=1e9;for(const e of G.ents.values()){if(e.k!=='b'||e.owner===u.owner||BD[e.type].flat)continue;if(u.owner===0&&!exp[e.ty*N+e.tx])continue;const d=distE(u,e);if(d<bd&&d<=R){bd=d;best=e}}return best}
@@ -513,7 +513,7 @@ function hit(t,atk,o,bonus,src,ranged){if(!G.ents.has(t.id))return;let dm=dmgCal
  if(!ranged&&src){if(t.k==='b')Snd.thud(t.tx*T,t.ty*T);else Snd.clash(t.x,t.y)}
  if(t.owner===0&&o>0&&G.time-G.alertT>12){G.alertT=G.time;Snd.horn();toast(t.k==='u'&&t.type==='vil'?'Your villagers are under attack!':owns(0,e=>e.type==='tc')?'Your village is under attack!':'Your forces are under attack!','bad');const c=cen(t);G.pings.push({x:c.x,y:c.y,t:G.time})}
  if(t.k==='u'&&src&&G.ents.has(src.id)&&(t.st==='idle'||(t.st==='move'&&t.amove))&&isMil(t))cmdAttack(t,src);
- if(t.k==='u'&&t.type==='vil'&&src&&t.owner===1&&G.P[1].ai&&G.ents.has(src.id))G.ai.threat=src.id;
+ if(t.k==='u'&&t.type==='vil'&&src&&G.P[t.owner]&&G.P[t.owner].ai&&G.ents.has(src.id)&&G.ai[t.owner])G.ai[t.owner].threat=src.id;
  if(t.hp<=0)kill(t,o)}
 function shoot(s,t,atk,o,bonus,fromB){const c=s.k==='u'?{x:s.x,y:s.y}:{x:(s.tx+s.w/2)*T,y:(s.ty+s.h/2)*T};G.proj.push({splash:s.k==='u'&&UN[s.type].splash,x:c.x,y:c.y,z0:s.k==='u'?16:(BH[s.type]||30)+6,sx:c.x,sy:c.y,tid:t.id,atk,o,bonus,src:s.k==='u'?s:null,b:!!fromB})}
 
@@ -535,8 +535,8 @@ function spawn(b,type){
 }
 
 // ---------- AI
-function aiBuild(type,anchor,builder){
- const o=1,c=costOf(o,type);if(!afford(o,c))return null;const d=BD[type];
+function aiBuild(type,anchor,builder,o){o=o??1;
+ const c=costOf(o,type);if(!afford(o,c))return null;const d=BD[type];
  const vils=[...G.ents.values()].filter(e=>e.k==='u'&&e.owner===o&&e.type==='vil');if(!vils.length)return null;
  const ax=Math.floor(anchor.x/T),ay=Math.floor(anchor.y/T);const m=d.flat?0:1;
  for(let r=2;r<16;r++){const cand=[];for(let y=ay-r;y<=ay+r;y++)for(let x=ax-r;x<=ax+r;x++){if(Math.max(Math.abs(x-ax),Math.abs(y-ay))!==r)continue;cand.push([x,y])}
@@ -547,8 +547,8 @@ function aiBuild(type,anchor,builder){
    cmdBuild(bu,b);if(type!=='farm'&&type!=='house'&&vils.length>8){const v2=vils.find(v=>v!==bu&&v.ct==='w');if(v2)cmdBuild(v2,b)}return b}}
  return null}
 function aiDefend(){const all=[...G.ents.values()];const bl=all.filter(e=>e.owner===1&&e.k==='b'&&e.type!=='wall');const th=all.filter(e=>e.k==='u'&&e.owner===0&&bl.some(b=>distE(e,b)<7*T));if(!th.length)return;for(const m of all){if(m.k!=='u'||m.owner!==1||m.type==='vil'||m.wave||m.st!=='idle')continue;let t=null,bd=1e9;for(const x of th){const d=Math.hypot(x.x-m.x,x.y-m.y);if(d<bd){bd=d;t=x}}if(t&&bd<18*T)cmdAttack(m,t)}}
-function aiTick(){if(G.pvp)return;if(G.mis&&!G.mis.def.eco){aiDefend();return}
- const o=1,P=G.P[o],D=DIFF[G.diff],A=G.ai;const all=[...G.ents.values()];
+function aiTick(o){if(!G.pvp&&G.mis&&!G.mis.def.eco){aiDefend();return}
+ const P=G.P[o],D=Object.assign({},DIFF[P.diff??G.diff]),A=G.ai[o];if(!A)return;const all=[...G.ents.values()];if(G.pvp&&G.P.length>4)D.army=Math.min(D.army,30);else if(G.pvp)D.army=Math.min(D.army,45);D.vil=Math.min(D.vil,G.pvp&&G.P.length>4?22:99);const foe=e=>e.owner>=0&&e.owner!==o&&!(G.pvp&&G.out.includes(e.owner));
  const mine=all.filter(e=>e.owner===o);const vils=mine.filter(e=>e.k==='u'&&e.type==='vil'),mil=mine.filter(e=>isMil(e)),bl=mine.filter(e=>e.k==='b');
  const has=t=>bl.filter(b=>b.type===t);const tc=has('tc').find(b=>b.built)||bl[0];if(!tc)return;const tcc=cen(tc);
  const htc=has('tc').find(b=>b.built);
@@ -559,16 +559,16 @@ function aiTick(){if(G.pvp)return;if(G.mis&&!G.mis.def.eco){aiDefend();return}
  if(htc&&!aging&&ageReady&&afford(o,AGEUP[nA].cost)&&htc.q.length<=1){pay(o,AGEUP[nA].cost);htc.q.push({age:nA,t:0})}
  if(A.bt>0)A.bt--;else{
   const pending=bl.some(b=>!b.built&&b.type!=='farm');let done=null;
-  if(G.cap[o]<200&&G.cap[o]-G.pop[o]<=3+Math.floor(vils.length/8)&&!bl.some(b=>b.type==='house'&&!b.built))done=aiBuild('house',tcc);
+  if(G.cap[o]<200&&G.cap[o]-G.pop[o]<=3+Math.floor(vils.length/8)&&!bl.some(b=>b.type==='house'&&!b.built))done=aiBuild('house',tcc,null,o);
   else if(!pending){
-   if(vils.length>=6&&!has('store').length){const tr=findRes({x:tcc.x,y:tcc.y,owner:o},'w',30);if(tr)done=aiBuild('store',cen(tr))}
-   else if(vils.length>=8&&!has('barracks').length)done=aiBuild('barracks',tcc);
-   else if(P.age>=2&&!has('range').length)done=aiBuild('range',tcc);
-   else if(P.age>=2&&vils.length>=14&&!has('stable').length)done=aiBuild('stable',tcc);
-   else if(P.age>=2&&has('tower').length<D.tow&&P.res.s>=120)done=aiBuild('tower',{x:tcc.x-T*5,y:tcc.y+T*5});
-   else if(P.age>=3&&!has('keep').length)done=aiBuild('keep',tcc);
-   else if(P.age>=2&&G.diff>=2&&vils.length>=14&&!has('temple').length)done=aiBuild('temple',tcc);
-   else if(P.age>=2&&has('barracks').length<Math.max(1,G.diff))done=aiBuild('barracks',tcc);
+   if(vils.length>=6&&!has('store').length){const tr=findRes({x:tcc.x,y:tcc.y,owner:o},'w',30);if(tr)done=aiBuild('store',cen(tr),null,o)}
+   else if(vils.length>=8&&!has('barracks').length)done=aiBuild('barracks',tcc,null,o);
+   else if(P.age>=2&&!has('range').length)done=aiBuild('range',tcc,null,o);
+   else if(P.age>=2&&vils.length>=14&&!has('stable').length)done=aiBuild('stable',tcc,null,o);
+   else if(P.age>=2&&has('tower').length<D.tow&&P.res.s>=120)done=aiBuild('tower',{x:tcc.x+T*5*(tcc.x<N*T/2?1:-1),y:tcc.y+T*5*(tcc.y<N*T/2?1:-1)},null,o);
+   else if(P.age>=3&&!has('keep').length)done=aiBuild('keep',tcc,null,o);
+   else if(P.age>=2&&G.diff>=2&&vils.length>=14&&!has('temple').length)done=aiBuild('temple',tcc,null,o);
+   else if(P.age>=2&&has('barracks').length<Math.max(1,G.diff))done=aiBuild('barracks',tcc,null,o);
   }
   if(done)A.bt=2;
  }
@@ -579,17 +579,17 @@ function aiTick(){if(G.pvp)return;if(G.mis&&!G.mis.def.eco){aiDefend();return}
   if(hi&&lo&&hd>=1.5&&ld<=-1.5){const v=vils.find(v=>v.st==='gather'&&v.ct===hi&&v.carry<4);if(v){stop(v);cnt[hi]--}}}
  for(const v of vils){if(v.st!=='idle')continue;let bt='f',bd=-1e9;for(const k in want){const def=want[k]*vils.length-cnt[k];if(def>bd){bd=def;bt=k}}
   let r=findRes(v,bt,bt==='f'?14:60,bt==='f'?tcc:null);
-  if(!r&&bt==='f'){const f=aiBuild('farm',tcc,v);if(f){cnt.f++;continue}bt='w';r=findRes(v,'w',60)}
+  if(!r&&bt==='f'){const f=aiBuild('farm',tcc,v,o);if(f){cnt.f++;continue}bt='w';r=findRes(v,'w',60)}
   if(!r)r=findRes(v,'w',80);if(r){cmdGather(v,r);cnt[bt]++}}
  // military
  for(const b of bl){if(!b.built||!BD[b.type].train||b.type==='tc')continue;if(b.q.length>=2||mil.length>=D.army)continue;const opts=BD[b.type].train.map(x=>civType(x==='UU'?uuOf(o):x,o)).filter(x=>x&&(UN[x].age||1)<=P.age&&!(baseOf(x)==='monk'&&ownCnt(o,e=>baseOf(e.type)==='monk')>=3)&&!(baseOf(x)==='catapult'&&ownCnt(o,e=>baseOf(e.type)==='catapult')>=2));if(!opts.length)continue;let ut=opts[ri(0,opts.length-1)];const c=costOf(o,ut);
   const reserve=vils.length<D.vil?60:0;if(afford(o,c)&&spare(c)&&P.res.f-(c.f||0)>=reserve*.5){pay(o,c);b.q.push({u:ut,t:0})}}
  // defence
- const threats=all.filter(e=>e.k==='u'&&e.owner===0&&bl.some(b=>distE(e,b)<10*T));
+ const threats=all.filter(e=>e.k==='u'&&foe(e)&&bl.some(b=>distE(e,b)<10*T));
  if(threats.length){for(const m of mil){if(m.st==='idle'||(m.st==='move'&&!m.amove)){const t=threats.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];cmdAttack(m,t)}}}
  // waves
- if(G.time>=A.next&&mil.length>=D.wave+A.n*2){const targets=all.filter(e=>e.owner===0&&(e.k==='b'&&!BD[e.type].flat));const tg=targets.sort((a,b)=>Math.hypot(cen(a).x-tcc.x,cen(a).y-tcc.y)-Math.hypot(cen(b).x-tcc.x,cen(b).y-tcc.y))[0]||all.find(e=>e.owner===0&&e.k==='u');
-  if(tg){const c=cen(tg);for(const m of mil.slice(0,D.send+A.n*2)){cmdMove(m,c.x+rnd(-40,40),c.y+rnd(-40,40),1);m.home=null}A.n++;A.next=G.time+D.int;if(A.n===1)toast('Scouts report an enemy war band on the move!','bad')}}
+ if(G.time>=A.next&&mil.length>=D.wave+A.n*2){const targets=all.filter(e=>foe(e)&&(e.k==='b'&&!BD[e.type].flat));const tg=targets.sort((a,b)=>Math.hypot(cen(a).x-tcc.x,cen(a).y-tcc.y)-Math.hypot(cen(b).x-tcc.x,cen(b).y-tcc.y))[0]||all.find(e=>foe(e)&&e.k==='u');
+  if(tg){const c=cen(tg);for(const m of mil.slice(0,D.send+A.n*2)){cmdMove(m,c.x+rnd(-40,40),c.y+rnd(-40,40),1);m.home=null}A.n++;A.next=G.time+D.int;if(tg.owner===0&&(!G.pvp||NET.role==='host'))toast(G.pvp?pName(o)+' is sending an army at you!':'Scouts report an enemy war band on the move!','bad')}}
 }
 
 // ---------- game
@@ -599,10 +599,10 @@ function newGame(cult,diff,mid,net){
  const MD=mid?MIS[mid]:null;
  const NP=net&&net.cults?net.cults.length:2;
  G={ents:new Map(),nid:0,time:0,sel:[],proj:[],decals:[],fx:[],pings:[],groups:{},pop:Array(NP).fill(0),cap:Array(NP).fill(0),out:[],diff,alertT:-99,np:NP,
-  pvp:net||null,rdead:[],ai:{next:MD&&!MD.aiWaves?1e9:DIFF[diff].first,n:0,bt:0,t:0},over:false,fogT:0,aiT:0,winT:0,mmT:0,misT:0,mark:null,decor:[],fallen:[]};
+  pvp:net||null,rdead:[],ai:{1:{next:MD&&!MD.aiWaves?1e9:DIFF[diff].first,n:0,bt:0,t:0}},over:false,fogT:0,aiT:0,winT:0,mmT:0,misT:0,mark:null,decor:[],fallen:[]};
  const others=Object.keys(CULT).filter(k=>k!==cult);
  const pr=DIFF[diff].pres;G.P=[{cult,res:{f:pr,w:pr,g:Math.max(100,pr-100),s:200},age:1,ai:false,stats:{trained:0,lost:0,kills:0,razed:0,gathered:0}},{cult:net?net.foe:MD?MD.foe:others[ri(0,others.length-1)],res:{f:200,w:200,g:100,s:200},age:1,ai:!net,stats:{trained:0,lost:0,kills:0,razed:0,gathered:0}}];
- if(net&&net.cults){const pres=Math.max(200,pr);G.P=net.cults.map(c=>({cult:CULT[c]?c:'romans',res:{f:pres,w:pres,g:Math.max(100,pres-100),s:200},age:1,ai:false,stats:{trained:0,lost:0,kills:0,razed:0,gathered:0}}))}
+ if(net&&net.cults){const pres=Math.max(200,pr);G.P=net.cults.map((c,i)=>{const ad=net.ai&&net.ai[i]>=0&&net.role==='host'?net.ai[i]:-1;return{cult:CULT[c]?c:'romans',res:{f:pres,w:pres,g:Math.max(100,pres-100),s:200},age:1,ai:ad>=0,diff:ad>=0?ad:undefined,isAI:net.ai&&net.ai[i]>=0,stats:{trained:0,lost:0,kills:0,razed:0,gathered:0}}});G.P.forEach((p,i)=>{if(p.ai)G.ai[i]={next:DIFF[p.diff].first,n:0,bt:0,t:0,tt:.2+i*.17}})}
  if(net)RNG=mulberry(net.seed);const bases=genMap(NP);
  bases.forEach(([bx,by],o)=>{for(let y=by-1;y<by+4;y++)for(let x=bx-1;x<bx+4;x++){const i=y*N+x;if(occ[i]){const e=G.ents.get(occ[i]);if(e)kill(e)}terr[i]=0}
   const bot=by>40;mkBld('tc',o,bx,by,true);const nv=net?3:o?3:DIFF[diff].pv;for(let i=0;i<nv;i++){const u=mkUnit('vil',o,(bx-1+(i%5))*T+16,(by+(bot?3:-1)+(i>4?1:0))*T+20);u.face=bx<40?1:-1}G.P[o].stats.trained=0});
@@ -635,7 +635,7 @@ function update(dt){
  const bk=new Map();for(const e of G.ents.values())if(e.k==='u'){const k=Math.floor(e.x/24)*1000+Math.floor(e.y/24);let a=bk.get(k);if(!a)bk.set(k,a=[]);a.push(e)}
  for(const e of G.ents.values()){if(e.k!=='u')continue;const gx=Math.floor(e.x/24),gy=Math.floor(e.y/24);for(let yy=gy-1;yy<=gy+1;yy++)for(let xx=gx-1;xx<=gx+1;xx++){const a=bk.get(xx*1000+yy);if(!a)continue;for(const o of a){if(o===e)continue;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01;if(d<11){PATH_OWNER=e.owner;PATH_JUMP=!!UN[e.type].jump;const p=(11-d)*(e.moving&&!o.moving?.15:.5)*Math.min(1,dt*20);const nx=e.x+dx/d*p,ny=e.y+dy/d*p;if(walk(Math.floor(nx/T),Math.floor(ny/T))){e.x=nx;e.y=ny}}}}}
  G.fogT-=dt;if(G.fogT<=0){G.fogT=.2;fogCalc()}
- G.aiT-=dt;if(G.aiT<=0){G.aiT=1;aiTick()}
+ if(G.pvp){for(let o=0;o<G.P.length;o++){const A=G.ai[o];if(!A||!G.P[o].ai||G.out.includes(o))continue;A.tt-=dt;if(A.tt<=0){A.tt=G.P.length>4?1.5:1;aiTick(o)}}}else{G.aiT-=dt;if(G.aiT<=0){G.aiT=1;aiTick(1)}}
  G.winT-=dt;if(G.winT<=0){G.winT=1;reviveTick(1);if(G.mis)misTick();else checkWin()}
  G.decals=G.decals.filter(d=>G.time-d.t<(d.r?40:14));G.fx=G.fx.filter(f=>G.time-f.t<1.2);G.pings=G.pings.filter(p=>G.time-p.t<4);
 }
@@ -778,6 +778,18 @@ function gearDraw(g,u,G2,col,sw,an){
  gearHat(g,G2.hat,G2.hc,G2.pl,-20.2);
  if(G2.sh&&G2.sh!=='none')gearShield(g,G2.sh,col);
  gearWeapon(g,G2.w,u,sw,an)}
+// Big battles: reuse pre-drawn unit frames instead of redrawing every soldier from scratch.
+const UC=new Map();let UC_ON=false,UC_N=0;
+function drawUnitC(g,u,x,y,col,sc){UC_N++;const d=UN[u.type];if(!UC_ON||d.mg||d.cat||d.hero||d.tall){drawUnit(g,u,x,y,col,sc);return}
+ const zq=Math.min(1.5,Math.max(.5,Math.round(cam.z*dpr*4)/4)),T2=6.2832;let mode=0,fr=0;const an=u.anim||0;
+ if(u.moving){mode=1;fr=Math.floor(((an*14)%T2)/T2*6)}else if(u.act){mode=2;fr=Math.floor(((an*9)%T2)/T2*4)}
+ const fired=u.act&&(u.cd||0)>d.cd*.75?1:0;
+ const key=u.type+'|'+u.owner+'|'+(u.face<0?1:0)+'|'+mode+fr+fired+'|'+(u.carry>0?u.ct:'')+(u.st==='build'?'b':'')+'|'+((u.id||0)%12)+'|'+zq+'|'+sc;
+ let c=UC.get(key);
+ if(c){UC.delete(key);UC.set(key,c)}else{const W=Math.ceil(64*sc*zq),Hh=Math.ceil(72*sc*zq),ax=W/2,ay=Math.round(Hh*.8);c=document.createElement('canvas');c.width=W;c.height=Hh;const cg=c.getContext('2d');cg.setTransform(zq,0,0,zq,ax,ay);
+  drawUnit(cg,{type:u.type,owner:u.owner,face:u.face,moving:mode===1,act:!!u.act,anim:mode===1?(fr+.5)/6*T2/14:mode===2?(fr+.5)/4*T2/9:0,cd:fired?d.cd:0,carry:u.carry,ct:u.ct,st:u.st,id:(u.id||0)%12,x:u.x,y:u.y},0,0,col,sc);
+  c.ox=ax/zq;c.oy=ay/zq;c.zq=zq;UC.set(key,c);if(UC.size>900)UC.delete(UC.keys().next().value)}
+ g.drawImage(c,x-c.ox,y-c.oy,c.width/c.zq,c.height/c.zq)}
 function drawUnit(g,u,x,y,col,sc=1.15){
  const d=UN[u.type],type=d.look||u.type,face=u.face||1,mv=u.moving,an=u.anim||0,step=mv?Math.sin(an*14):0,sw=u.act?Math.sin(an*9):0;
  g.save();g.translate(x,y);g.scale(sc,sc);g.fillStyle='rgba(0,0,0,.28)';ell(g,0,0,d.cls==='cav'||d.cls==='siege'?14:d.cat?6:8,3.5);g.scale(face,1);
@@ -1047,9 +1059,17 @@ const netEmit=(t,d)=>send(t,d);
 function netCmd(c){c.s=++NET.seq;if(NET.kind==='p2p'){if(NET.hostConn&&NET.hostConn.open)try{NET.hostConn.send({t:'cmd',d:c})}catch(e){}}else{NET.cq.push(c);while(NET.cq.length>30)NET.cq.shift();gPres()}}
 function gPres(){if(NET.kind!=='claude'||!NET.mr||NET.role!=='guest')return;let q=NET.cq;while(q.length&&JSON.stringify(q).length>3000)q=q.slice(1);NET.cq=q;NET.mr.presence({g:{name:NET.myName,civ:NET.myCiv,rdy:NET.ready?1:0,q}}).catch(()=>{})}
 // ----- lobby (host side)
-function lobbyMsg(){return{code:NET.code,reg:NET.reg?1:0,p:NET.slots.map(x=>({n:x.name,c:x.civ,id:x.id}))}}
+function lobbyMsg(){return{code:NET.code,reg:NET.reg?1:0,p:NET.slots.map(x=>({n:x.name,c:x.civ,id:x.id,ai:x.ai?x.diff:undefined}))}}
+const AIDN={1:'Easy',2:'Normal',3:'Hard'};let aiSeq=0;
+function addAI(){if(NET.role!=='host'||NET.ready)return;if(NET.slots.length>=MAXP){toast('The match is full ('+MAXP+' players).','bad');return}const id='ai'+(++aiSeq);NET.slots.push({id,ai:true,diff:2,name:'Computer',civ:freeCiv(Object.keys(CULT)[Math.floor(Math.random()*Object.keys(CULT).length)],id)});hostLobbyChanged()}
+function aiSet(id,k,v){const sl=NET.slots.find(x=>x.id===id);if(!sl||!sl.ai||NET.ready)return;if(k==='rm')NET.slots.splice(NET.slots.indexOf(sl),1);else if(k==='diff')sl.diff=+v;else if(k==='civ'&&CULT[v]&&!NET.slots.some(x=>x!==sl&&x.civ===v))sl.civ=v;hostLobbyChanged()}
 function syncCivSel(slots,mine){const sel=$('mpciv');if(!sel)return;const taken=new Set((slots||[]).filter((x,i)=>i!==mine).map(x=>x.c));for(const o of sel.options){o.disabled=taken.has(o.value);o.textContent=CULT[o.value].n+(taken.has(o.value)?' (taken)':'')}if(mine>=0&&slots[mine]&&slots[mine].c&&sel.value!==slots[mine].c){sel.value=slots[mine].c;NET.myCiv=slots[mine].c}}
-function renderLobby(slots,isHost){const box=$('mpplayers');if(!box)return;box.innerHTML='';syncCivSel(slots,isHost?0:(slots||[]).findIndex(x=>x.me));(slots||[]).forEach((x,i)=>{const d=document.createElement('div');d.className='pl';const sw=document.createElement('i');sw.style.background=COL[i];const t=document.createElement('span');t.textContent=(x.n||'Player')+' — '+(CULT[x.c]?CULT[x.c].n:'?')+(i===0?' (host)':'')+(x.me||(isHost&&i===0)?' · you':'');d.append(sw,t);box.appendChild(d)});
+function renderLobby(slots,isHost){const box=$('mpplayers');if(!box)return;const key=JSON.stringify([slots,isHost]);if(key===NET.lkey&&box.childNodes.length)return;NET.lkey=key;box.innerHTML='';syncCivSel(slots,isHost?0:(slots||[]).findIndex(x=>x.me));(slots||[]).forEach((x,i)=>{const d=document.createElement('div');d.className='pl';const sw=document.createElement('i');sw.style.background=COL[i];const t=document.createElement('span');const isAI=x.ai!=null;
+  if(isAI&&isHost){t.textContent='Computer';const cs=document.createElement('select');cs.className='sel';cs.style.cssText='padding:3px 6px;min-height:0';const taken=new Set(slots.filter((y,j)=>j!==i).map(y=>y.c));for(const k of Object.keys(CULT)){const o=document.createElement('option');o.value=k;o.textContent=CULT[k].n;o.disabled=taken.has(k);cs.appendChild(o)}cs.value=x.c;cs.onchange=()=>aiSet(x.id,'civ',cs.value);
+   const ds=document.createElement('select');ds.className='sel';ds.style.cssText='padding:3px 6px;min-height:0';for(const k of[1,2,3]){const o=document.createElement('option');o.value=k;o.textContent=AIDN[k];ds.appendChild(o)}ds.value=x.ai;ds.onchange=()=>aiSet(x.id,'diff',ds.value);
+   const rm=document.createElement('button');rm.textContent='✕';rm.title='Remove';rm.style.cssText='margin-left:auto;background:none;border:0;color:#c9b48a;cursor:pointer;font-size:15px';rm.onclick=()=>aiSet(x.id,'rm');d.append(sw,t,cs,ds,rm)}
+  else{t.textContent=(isAI?'Computer ('+AIDN[x.ai]+')':(x.n||'Player'))+' — '+(CULT[x.c]?CULT[x.c].n:'?')+(i===0?' (host)':'')+(x.me||(isHost&&i===0)?' · you':'');d.append(sw,t)}box.appendChild(d)});
+ const ab=$('mpaddai');if(ab){ab.hidden=!isHost;ab.disabled=(slots||[]).length>=MAXP}
  $('mpcount').textContent='('+(slots||[]).length+'/'+MAXP+')';$('mpstart').hidden=!isHost;$('mpstart').style.opacity=(slots||[]).length<2?'.55':'1'}
 function hostLobbyChanged(){renderLobby(lobbyMsg().p,true);if(NET.ready)return;send('lobby',lobbyMsg());if(NET.kind==='claude'&&NET.room)NET.room.presence({hl:{code:NET.code,name:NET.myName,civ:NET.myCiv,reg:NET.reg?1:0,n:NET.slots.length}}).catch(()=>{});
  mpStatus(NET.slots.length<2?'Waiting for players to join…':NET.slots.length+' players in. Start when everyone is here (up to '+MAXP+').')}
@@ -1057,7 +1077,7 @@ function freeCiv(want,exceptId){const used=new Set(NET.slots.filter(x=>x.id!==ex
 function addGuest(id,info){if(NET.role!=='host')return;let sl=NET.slots.find(x=>x.id===id);if(sl){if(info&&!NET.ready){const nm=String(info.name||'Player').slice(0,18),cv=CULT[info.civ]&&!NET.slots.some(x=>x.id!==id&&x.civ===info.civ)?info.civ:sl.civ;if(nm!==sl.name||cv!==sl.civ){sl.name=nm;sl.civ=cv;hostLobbyChanged()}}return}
  if(NET.ready||NET.slots.length>=MAXP){send('full',{to:id},id);return}
  NET.slots.push({id,name:String(info&&info.name||'Player').slice(0,18),civ:freeCiv(info&&info.civ,id)});hostLobbyChanged()}
-function dropGuest(id){if(NET.role!=='host')return;const i=NET.slots.findIndex(x=>x.id===id);if(i<0)return;
+function dropGuest(id){if(NET.role!=='host'||String(id).startsWith('ai'))return;const i=NET.slots.findIndex(x=>x.id===id);if(i<0)return;
  if(!NET.ready){NET.slots.splice(i,1);hostLobbyChanged();return}
  if(G&&G.pvp&&!G.over&&!NET.slots[i].left){NET.slots[i].left=1;toast(pName(i)+' left the match.','bad');if(!G.out.includes(i)){G.out.push(i);for(const e of G.ents.values())if(e.owner===i&&e.k==='u')stop(e)}const live=G.P.map((_,o)=>o).filter(o=>!G.out.includes(o));if(live.length<=1)endGame(live[0]===0,false,'Everyone else has left. The valley is yours.')}}
 function guestCmd(id,c){if(!NET.ready||!c||typeof c!=='object'||typeof c.s!=='number')return;const i=NET.slots.findIndex(x=>x.id===id);if(i<1||G.out.includes(i))return;const sn=NET.seen[id]||(NET.seen[id]=new Set());if(sn.has(c.s))return;sn.add(c.s);try{doCmd(i,c)}catch(e){}}
@@ -1073,9 +1093,9 @@ async function hostMatch(){Snd.init();if(!NET.kind){mpStatus('Still connecting�
  catch(e){leaveNet();mpStatus(NET.kind==='p2p'?'Could not reach the match server. Check your internet connection and try again.':'Could not open a match room. Try again in a moment.');return}
  hostLobbyChanged();clearInterval(NET.lt);NET.lt=setInterval(()=>{if(NET.role==='host'&&!NET.ready)hostLobbyChanged()},2000)}
 function startMatch(){if(NET.role==='host'&&!NET.ready&&NET.slots.length<2){mpStatus('Nobody has joined yet. Send your code or link to a friend; their name appears under Players when they join.');toast('Waiting for at least one more player','bad');return}if(NET.role!=='host'||NET.ready||NET.slots.length<2)return;NET.ready=true;clearInterval(NET.lt);
- const S={seed:(Math.random()*1e9)|0,cults:NET.slots.map(x=>x.civ),names:NET.slots.map(x=>x.name),ids:NET.slots.map(x=>x.id),reg:NET.reg?1:0};NET.start=S;
+ const S={seed:(Math.random()*1e9)|0,cults:NET.slots.map(x=>x.civ),names:NET.slots.map(x=>x.ai?'Computer ('+CULT[x.civ].n+')':x.name),ids:NET.slots.map(x=>x.id),ai:NET.slots.map(x=>x.ai?x.diff:-1),reg:NET.reg?1:0};NET.start=S;
  if(NET.kind==='claude'&&NET.room)NET.room.presence({hl:null}).catch(()=>{});
- newGame(S.cults[0],2,null,{role:'host',seed:S.seed,cults:S.cults,names:S.names,reg:S.reg});startNetGame();
+ newGame(S.cults[0],2,null,{role:'host',seed:S.seed,cults:S.cults,names:S.names,reg:S.reg,ai:S.ai});startNetGame();
  let k=0;const again=()=>{if(NET.role!=='host'||!G||!G.pvp||G.over||k++>12)return;send('start',S);setTimeout(again,900)};again()}
 // ----- guest side
 async function joinMatch(code,hostPeer){Snd.init();code=String(code||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code){mpStatus('Type the match code your host gave you.');return}
@@ -1101,7 +1121,7 @@ function startNetGame(){$('start').hidden=true;$('end').hidden=true;$('objs').hi
 function leaveNet(){clearInterval(NET.lt);try{if(NET.mr)NET.mr.leave().catch(()=>{})}catch(e){}NET.mr=null;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;NET.conns={};NET.hostConn=null;NET.peerOk=0;
  if(NET.room)NET.room.presence({hl:null}).catch(()=>{});NET.role=null;NET.ready=false;NET.slots=[];showLobby(null)}
 function civChanged(){const v=$('mpciv').value;if(NET.role==='host'&&!NET.ready){const sl=NET.slots[0];if(NET.slots.some((x,i)=>i&&x.civ===v)){$('mpciv').value=sl.civ;return}sl.civ=v;NET.myCiv=v;hostLobbyChanged()}else if(NET.role==='guest'&&!NET.ready){NET.myCiv=v;if(NET.kind==='p2p'){if(NET.hostConn&&NET.hostConn.open)NET.hostConn.send({t:'hello',d:{name:NET.myName,civ:v}})}else gPres()}}
-function showLobby(host){const inL=host!=null;$('mplobby').hidden=!inL;$('mphostbox').hidden=inL;$('mpjoinbox').hidden=inL;$('mpciv').disabled=false;$('mpname').disabled=inL;if(!inL){$('mpshare').textContent='';mpStatus(NET.kind==='p2p'?'Host a match and share the code, or join with a code from a friend. 2 to '+MAXP+' players.':'Host a match, or join one a teammate is hosting. 2 to '+MAXP+' players.')}}
+function showLobby(host){NET.lkey=null;const inL=host!=null;$('mplobby').hidden=!inL;$('mphostbox').hidden=inL;$('mpjoinbox').hidden=inL;$('mpciv').disabled=false;$('mpname').disabled=inL;if(!inL){$('mpshare').textContent='';mpStatus(NET.kind==='p2p'?'Host a match and share the code, or join with a code from a friend. 2 to '+MAXP+' players.':'Host a match, or join one a teammate is hosting. 2 to '+MAXP+' players.')}}
 // ----- snapshots (host → guests)
 function netSendTick(now){
  if(now-NET.lu>200){NET.lu=now;NET.f++;const hdr={f:NET.f,t:Math.round(G.time*10),p:G.P.map(p=>[Math.floor(p.res.f),Math.floor(p.res.w),Math.floor(p.res.g),Math.floor(p.res.s),p.age,[...(p.tech||[])]]),pc:G.P.map((_,i)=>[G.pop[i],G.cap[i]]),out:G.out,fl:G.fallen.map(f=>[TI[f.type],f.owner,f.x|0,f.y|0,Math.round(f.p*10)])};
@@ -1255,7 +1275,7 @@ function sT(){const z=cam.z*dpr;ctx.setTransform(z,0,0,z,-cam.x*z,-cam.y*z)}
 const ti=(x,y)=>Math.max(0,Math.min(N-1,Math.floor(y/T)))*N+Math.max(0,Math.min(N-1,Math.floor(x/T)));
 const hasFilter='filter' in ctx;
 function render(){
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b0c0a';ctx.fillRect(0,0,W,H);if(!G)return;
+ UC_ON=UC_N>110;UC_N=0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b0c0a';ctx.fillRect(0,0,W,H);if(!G)return;
  const t=G.time,rt=performance.now()/1000;
  const cs=[toWorld(0,0),toWorld(W,0),toWorld(0,H+260),toWorld(W,H+260)];const wx0=Math.max(0,Math.min(...cs.map(c=>c.x))-64),wx1=Math.min(N*T,Math.max(...cs.map(c=>c.x))+64),wy0=Math.max(0,Math.min(...cs.map(c=>c.y))-64),wy1=Math.min(N*T,Math.max(...cs.map(c=>c.y))+64);
  const vw=(x,y)=>x>wx0-40&&x<wx1+40&&y>wy0-40&&y<wy1+40;
@@ -1282,7 +1302,7 @@ function render(){
  items.sort((a,b)=>a[0]-b[0]);
  for(const[,e,vi]of items){
   let dim=started&&!vi;if(e.k==='r'&&e.rt==='w'){e.dim=dim?1:0;dim=false}else if(e.k==='b'){/*cached dark sprite*/}else if(dim)ctx.globalAlpha=.55
-  if(e.k==='u'){const p=P(e.x,e.y);if(sel.has(e.id)){ctx.strokeStyle=e.owner===0?'#c9ff8a':'#ff8a7a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(p.X,p.Y,UN[e.type].cls==='cav'?18:12,6,0,0,7);ctx.stroke()}if(UN[e.type].hero){ctx.strokeStyle='rgba(255,205,70,.85)';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(p.X,p.Y,UN[e.type].cls==='cav'?20:14,7,0,0,7);ctx.stroke()}drawUnit(ctx,e,p.X,p.Y,COL[e.owner],UN[e.type].hero?1.95:1.72);if(UN[e.type].cls==='monk'&&e.act){const tg=G.ents.get(e.st==='attack'?e.tgt:e.healT);if(tg){const q=P(tg.x,tg.y);const a=.35+.3*Math.sin(rt*8);ctx.strokeStyle=e.st==='attack'?`rgba(255,220,110,${a})`:`rgba(140,255,160,${a})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.X+9,p.Y-46);ctx.quadraticCurveTo((p.X+q.X)/2,Math.min(p.Y,q.Y)-60,q.X,q.Y-22);ctx.stroke();ctx.beginPath();ctx.ellipse(q.X,q.Y-20,10+4*Math.sin(rt*6),5,0,0,7);ctx.stroke()}}}
+  if(e.k==='u'){const p=P(e.x,e.y);if(sel.has(e.id)){ctx.strokeStyle=e.owner===0?'#c9ff8a':'#ff8a7a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(p.X,p.Y,UN[e.type].cls==='cav'?18:12,6,0,0,7);ctx.stroke()}if(UN[e.type].hero){ctx.strokeStyle='rgba(255,205,70,.85)';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(p.X,p.Y,UN[e.type].cls==='cav'?20:14,7,0,0,7);ctx.stroke()}drawUnitC(ctx,e,p.X,p.Y,COL[e.owner],UN[e.type].hero?1.95:1.72);if(UN[e.type].cls==='monk'&&e.act){const tg=G.ents.get(e.st==='attack'?e.tgt:e.healT);if(tg){const q=P(tg.x,tg.y);const a=.35+.3*Math.sin(rt*8);ctx.strokeStyle=e.st==='attack'?`rgba(255,220,110,${a})`:`rgba(140,255,160,${a})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.X+9,p.Y-46);ctx.quadraticCurveTo((p.X+q.X)/2,Math.min(p.Y,q.Y)-60,q.X,q.Y-22);ctx.stroke();ctx.beginPath();ctx.ellipse(q.X,q.Y-20,10+4*Math.sin(rt*6),5,0,0,7);ctx.stroke()}}}
   else if(e.k==='r')drawRes(ctx,e);
   else if(e.k==='d')drawBoulder(ctx,e.d);
   else{const r=rect(e),ak=artKey(e.type,e.owner);if(ak){if(!e.built){poly(ctx,[P(r.x0+2,r.y0+2),P(r.x1-2,r.y0+2),P(r.x1-2,r.y1-2),P(r.x0+2,r.y1-2)],'#8f7048')}drawArtBld(ctx,ak,r.x0,r.y0,dim,e.built?1:Math.max(.08,e.prog))}else if(e.built){const c=bldSprite(e.type,e.owner,dim),q=P(r.x0,r.y0);ctx.drawImage(c,q.X-c.ox,q.Y-c.oy,c.w,c.h)}else drawBld(ctx,e.type,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0,e.owner,cultOf(e.owner),e.prog,t)}
@@ -1471,7 +1491,7 @@ $('bgo').onclick=()=>startMission($('bgo').dataset.m);
 $('bback').onclick=()=>{$('brief').hidden=true;showStart()};
 $('camps').addEventListener('click',ev=>{const b=ev.target.closest('[data-mis]');if(b&&!b.disabled)brief(b.dataset.mis)});
 $('mode').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;[...$('mode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('stp').hidden=b.dataset.m!=='st';$('skp').hidden=b.dataset.m!=='sk';$('mpp').hidden=b.dataset.m!=='mp';if(b.dataset.m==='st')renderCamps();if(b.dataset.m==='mp')renderMatches()});
-$('mphost').onclick=hostMatch;$('mpstart').onclick=startMatch;$('mpciv').onchange=civChanged;$('mpleave').onclick=()=>leaveNet();$('mpjoinb').onclick=()=>joinMatch($('mpcode').value);$('mpcode').onkeydown=e=>{if(e.key==='Enter')joinMatch($('mpcode').value)};try{$('mpname').value=localStorage.getItem('hl_name')||''}catch(e){}$('mpciv').innerHTML=Object.entries(CULT).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
+$('mphost').onclick=hostMatch;$('mpstart').onclick=startMatch;$('mpaddai').onclick=addAI;$('mpciv').onchange=civChanged;$('mpleave').onclick=()=>leaveNet();$('mpjoinb').onclick=()=>joinMatch($('mpcode').value);$('mpcode').onkeydown=e=>{if(e.key==='Enter')joinMatch($('mpcode').value)};try{$('mpname').value=localStorage.getItem('hl_name')||''}catch(e){}$('mpciv').innerHTML=Object.entries(CULT).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
 
 // ---------- start screen
 function showStart(){started=false;cancelMode();if(G&&G.pvp)leaveNet();$('start').hidden=false;$('end').hidden=true;$('objs').hidden=true;renderCamps();
