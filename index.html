@@ -82,6 +82,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .ch{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ch img{width:52px;height:52px;flex:none}.ch b{display:block;font-family:Cinzel,serif;font-size:17px}.ch span{font-size:13px;color:var(--dim)}
 .sel{font:inherit;color:var(--ink);background:#2b251c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}.chk{display:flex;gap:8px;align-items:center}.chk input{width:18px;height:18px}
 .mprow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.mprow input.sel{min-width:150px;padding:7px 10px}.go.ghost{background:#2b251c;color:var(--ink,#eadfc8);border:1px solid var(--line)}.ml .pl{display:flex;gap:8px;align-items:center;background:#2b251c;border:1px solid var(--line);border-radius:7px;padding:7px 10px}.ml .pl i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#chatlog{position:fixed;left:12px;bottom:186px;z-index:55;max-width:440px;pointer-events:none;display:flex;flex-direction:column;gap:3px}#chatlog .cm{background:rgba(15,12,8,.78);border-radius:6px;padding:4px 9px;color:#eadfc8;font:500 14px 'Alegreya Sans',sans-serif;transition:opacity .6s}#chatlog .cm.old{opacity:0}#chatlog.open .cm.old{opacity:1}#chatlog b,#mpchatlog b{margin-right:5px}#chatlog i,#mpchatlog i{color:#ffe08a;font-style:normal;margin-right:4px;font-size:12px}#mpchat{background:#1e1912;border:1px solid var(--line);border-radius:8px;padding:6px;max-width:720px}#mpchatlog{max-height:130px;overflow-y:auto;font:500 14px 'Alegreya Sans',sans-serif;color:#eadfc8;display:flex;flex-direction:column;gap:2px;margin-bottom:6px}#mpchatin{width:100%;box-sizing:border-box;padding:7px 10px}
 #cheatbox{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:60;background:rgba(20,16,10,.92);border:1px solid #e8b23a;border-radius:8px;padding:6px}#cheatbox input{width:320px;background:#1a150e;color:#ffe08a;border:0;outline:0;font:600 15px 'Alegreya Sans',sans-serif;padding:6px 8px}
 .ml{display:grid;gap:5px}.ml button{text-align:left;background:#2b251c;border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:40px}.ml button:hover:not(:disabled){border-color:var(--gold)}.ml button:disabled{opacity:.5;cursor:default}.ml em{color:var(--ok);font-style:normal}.ml span{color:var(--dim);font-size:12px}
 .btext p{font-size:17px;margin:12px 0;max-width:62ch}.bobj{margin:0 0 4px;padding-left:20px}.bobj li{margin:3px 0}
@@ -95,6 +96,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div id="wrap">
  <canvas id="cv"></canvas>
  <div id="toasts"></div>
+ <div id="chatlog"></div>
  <div id="cheatbox" hidden><input id="cheatin" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Type a command and press Enter"></div>
  <div class="ov" id="start">
   <div class="card">
@@ -105,7 +107,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <div class="mprow"><div><div class="lbl">Your name</div><input id="mpname" class="sel" maxlength="18" placeholder="Name"></div><div><div class="lbl">Your people</div><select id="mpciv" class="sel"></select></div></div>
     <div id="mphostbox"><div style="margin:10px 0"><label class="chk"><input type="checkbox" id="mpreg"> Regicide: everyone gets a King, and losing yours knocks you out</label></div>
      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="mphost">Host a match</button></div></div>
-    <div id="mplobby" hidden><div class="lbl">Players <span id="mpcount"></span></div><div id="mpplayers" class="ml"></div><div id="mpteams" style="margin-top:6px"></div><div id="mpshare" class="hint" style="margin:8px 0"></div>
+    <div id="mplobby" hidden><div class="lbl">Players <span id="mpcount"></span></div><div id="mpplayers" class="ml"></div><div id="mpteams" style="margin-top:6px"></div><div class="lbl" style="margin-top:10px">Chat</div><div id="mpchat"><div id="mpchatlog"></div><input id="mpchatin" class="sel" maxlength="140" autocomplete="off" placeholder="Say something… (start with /t for your team only)"></div><div id="mpshare" class="hint" style="margin:8px 0"></div>
      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="go ghost" id="mpaddai">+ Add computer player</button><button class="go" id="mpstart">Start match</button><button class="go ghost" id="mpleave">Leave</button></div></div>
     <div id="mpjoinbox"><div id="mpcodebox" hidden><div class="lbl">Join with a code</div><div class="mprow"><input id="mpcode" class="sel" maxlength="8" placeholder="e.g. K7Q2" style="text-transform:uppercase"><button class="go" id="mpjoinb">Join</button></div></div>
      <div id="mplistbox"><div class="lbl">Open matches</div><div id="mplist" class="ml"></div></div></div></div>
@@ -441,7 +443,7 @@ function pathEnt(u,e){PATH_OWNER=u.owner;PATH_JUMP=!!UN[u.type].jump;let x0,y0,x
 
 // ---------- commands
 function cmdMove(u,x,y,am){u.flee=false;u.st='move';u.tgt=0;u.amove=am?{x,y}:null;u.path=pathPt(u,x,y);u.stuck=0}
-function cmdAttack(u,t){u.st='attack';u.tgt=t.id;u.path=null;u.rp=0}
+function cmdAttack(u,t){u.st='attack';u.tgt=t.id;u.path=null;u.rp=0;u.cs={x:u.x,y:u.y}}
 function cmdGather(u,t){if(u.type!=='vil')return cmdMove(u,cen(t).x,cen(t).y);const rt=t.k==='r'?t.rt:'f';if(u.ct!==rt){u.carry=0;u.ct=rt}u.st='gather';u.tgt=t.id;u.path=null;u.rp=0;u.amove=null}
 function cmdBuild(u,b){if(u.type!=='vil')return;u.st='build';u.tgt=b.id;u.path=null;u.rp=0;u.amove=null}
 function stop(u){u.st='idle';u.tgt=0;u.path=null;u.amove=null}
@@ -477,7 +479,7 @@ function uUpdate(u,dt){
  if(d.fart){u.ft=(u.ft==null?rnd(5,9):u.ft)-dt;if(u.ft<=0){if(u.st==='attack'&&t&&distE(u,t)<5*T){fartBolt(u);u.ft=rnd(11,18)}else u.ft=1}}
  if(d.cat&&u.st==='idle'){u.fl=(u.fl||0)-dt;if(u.fl<=0){u.fl=.7;let dv=null;for(const e of G.ents.values())if(e.k==='u'&&e.owner===u.owner&&e.type==='david'){dv=e;break}if(dv&&Math.hypot(dv.x-u.x,dv.y-u.y)>2.4*T&&!nearestEnemy(u,d.sight*T,false)){cmdMove(u,dv.x-18*(dv.face||1),dv.y+12)}}}
  if(d.cls==='monk'){monkUpdate(u,dt,t);return}
- const scan=()=>{if(u.scan>0||u.type==='vil'||d.cls==='monk')return null;u.scan=.45;if(d.cls==='siege')return nearestEnemyB(u,d.sight*T*2);return nearestEnemy(u,d.sight*T,false)};
+ const scan=()=>{if(u.scan>0||u.type==='vil'||d.cls==='monk')return null;u.scan=.45;if(d.cls==='siege')return nearestEnemyB(u,d.sight*T*2);const e=nearestEnemy(u,d.sight*T,false);return e&&u.calm&&G.time<u.calm&&e.id===u.giveId?null:e};
  switch(u.st){
  case 'idle':{u.moving=false;const e=scan();if(e){u.home=u.home||{x:u.x,y:u.y};cmdAttack(u,e)}break}
  case 'move':{if(u.amove){const e=scan();if(e){cmdAttack(u,e);break}}const ox=u.x,oy=u.y;if(follow(u,dt,spdOf(u))){u.st='idle';u.amove=null}else{if(Math.hypot(u.x-ox,u.y-oy)<d.spd*dt*.3){u.stuck=(u.stuck||0)+dt;if(u.stuck>1.2){u.stuck=0;const g=u.path[u.path.length-1];u.path=pathPt(u,g.x,g.y)}}}break}
@@ -485,6 +487,8 @@ function uUpdate(u,dt){
   if(!t||ally(t.owner,u.owner)||(u.owner===0&&t.k==='u'&&!vis[Math.floor(t.y/T)*N+Math.floor(t.x/T)])){u.tgt=0;u.scan=0;const e=u.type==='vil'?null:scan();if(e){cmdAttack(u,e)}else if(u.amove){cmdMove(u,u.amove.x,u.amove.y,1)}else stop(u);break}
   const r=(d.rng+(d.ranged&&G.P[u.owner].cult==='english'?1:0))*T+10;
   if(isMil(u)&&u.home&&Math.hypot(u.x-u.home.x,u.y-u.home.y)>d.sight*T*2.2&&!u.amove&&t.k==='u'&&distE(u,t)>r){const h=u.home;u.home=null;cmdMove(u,h.x,h.y);break}
+  if(t.k==='u'&&distE(u,t)>r){u.giveId=t.id;const far=distE(u,t)>(d.sight+3)*T,cs=u.cs||(u.cs={x:u.x,y:u.y}),ran=Math.hypot(u.x-cs.x,u.y-cs.y)>14*T;
+   if(far||ran){u.tgt=0;u.cs=null;if(u.amove){cmdMove(u,u.amove.x,u.amove.y,1)}else if(u.home){const h=u.home;u.home=null;cmdMove(u,h.x,h.y)}else stop(u);u.calm=G.time+5;break}}
   if(approach(u,t,r,dt)){u.act=true;const c=cen(t);u.face=c.x<u.x?-1:1;if(d.splash&&distE(u,t)<2*T)break;if(u.cd<=0){u.cd=d.cd*(d.ranged&&G.P[u.owner].cult==='nubians'?.8:1);u.swing=.25;if(d.mg){hit(t,d.atk,u.owner,d.bonus,u,1);const c2=t.k==='u'?{x:t.x,y:t.y}:cen(t);G.beams=G.beams||[];G.beams.push({mg:1,u:u.id,x:u.x+(u.face||1)*14,y:u.y,z:24+(u.jzs||0),tx:c2.x+rnd(-5,5),ty:c2.y+rnd(-5,5),tz:t.k==='u'?12:20,t:G.time,f:u.face});Snd.mg(u.x,u.y)}else if(d.laser){hit(t,d.atk,u.owner,d.bonus,u,1);const c2=t.k==='u'?{x:t.x,y:t.y}:cen(t);G.beams=G.beams||[];G.beams.push({u:u.id,x:u.x,y:u.y,z:d.cat?9:58,tx:c2.x,ty:c2.y,tz:t.k==='u'?14:22,t:G.time,f:u.face});Snd.zap(u.x,u.y)}else if(d.ranged){shoot(u,t,d.atk,u.owner,d.bonus);Snd.bow(u.x,u.y)}else hit(t,d.atk,u.owner,d.bonus,u)}}
   break}
  case 'gather':{
@@ -1070,7 +1074,7 @@ function send(topic,data,to){ // host → guests (all, or one id)
  else if(NET.mr)NET.mr.emit(topic,data).catch(()=>{})}
 const netEmit=(t,d)=>send(t,d);
 function netCmd(c){c.s=++NET.seq;if(NET.kind==='p2p'){if(NET.hostConn&&NET.hostConn.open)try{NET.hostConn.send({t:'cmd',d:c})}catch(e){}}else{NET.cq.push(c);while(NET.cq.length>30)NET.cq.shift();gPres()}}
-function gPres(){if(NET.kind!=='claude'||!NET.mr||NET.role!=='guest')return;let q=NET.cq;while(q.length&&JSON.stringify(q).length>3000)q=q.slice(1);NET.cq=q;NET.mr.presence({g:{name:NET.myName,civ:NET.myCiv,rdy:NET.ready?1:0,q}}).catch(()=>{})}
+function gPres(){if(NET.kind!=='claude'||!NET.mr||NET.role!=='guest')return;let q=NET.cq;while(q.length&&JSON.stringify(q).length>3000)q=q.slice(1);NET.cq=q;NET.mr.presence({g:{name:NET.myName,civ:NET.myCiv,rdy:NET.ready?1:0,q,chat:NET.myChat}}).catch(()=>{})}
 // ----- lobby (host side)
 function lobbyMsg(){return{code:NET.code,reg:NET.reg?1:0,p:NET.slots.map(x=>({n:x.name,c:x.civ,id:x.id,ai:x.ai?x.diff:undefined,t:x.team||0}))}}
 function setTeam(id,v){const sl=NET.slots.find(x=>x.id===id);if(!sl||NET.ready||NET.role!=='host')return;sl.team=+v||0;hostLobbyChanged()}
@@ -1097,15 +1101,15 @@ function dropGuest(id){if(NET.role!=='host'||String(id).startsWith('ai'))return;
  if(!NET.ready){NET.slots.splice(i,1);hostLobbyChanged();return}
  if(G&&G.pvp&&!G.over&&!NET.slots[i].left){NET.slots[i].left=1;toast(pName(i)+' left the match.','bad');if(!G.out.includes(i)){G.out.push(i);for(const e of G.ents.values())if(e.owner===i&&e.k==='u')stop(e)}const live=G.P.map((_,o)=>o).filter(o=>!G.out.includes(o));if(live.length<=1)endGame(live[0]===0,false,'Everyone else has left. The valley is yours.')}}
 function guestCmd(id,c){if(!NET.ready||!c||typeof c!=='object'||typeof c.s!=='number')return;const i=NET.slots.findIndex(x=>x.id===id);if(i<1||G.out.includes(i))return;const sn=NET.seen[id]||(NET.seen[id]=new Set());if(sn.has(c.s))return;sn.add(c.s);try{doCmd(i,c)}catch(e){}}
-async function hostMatch(){Snd.init();if(!NET.kind){mpStatus('Still connecting… try again in a few seconds.');return}
+async function hostMatch(){Snd.init();NET.chat=[];NET.chatRate={};drawChat();if(!NET.kind){mpStatus('Still connecting… try again in a few seconds.');return}
  NET.role='host';NET.ready=false;NET.code=newCode();NET.myName=myName();NET.myCiv=$('mpciv').value;NET.reg=$('mpreg').checked;NET.seen={};NET.slots=[{id:'host',name:NET.myName,civ:NET.myCiv}];
  showLobby(true);mpStatus('Opening a match…');
  try{if(NET.kind==='p2p'){await loadPeerJS();await new Promise((res,rej)=>{const pr=new Peer(PID(NET.code),peerOpts());NET.peer=pr;pr.on('open',()=>res());pr.on('error',e=>{if(NET.role==='host'&&!NET.peerOk)rej(e);else console.warn(e)});
-    pr.on('connection',conn=>{NET.conns[conn.peer]=conn;conn.on('data',m=>{if(!m||typeof m!=='object')return;if(m.t==='hello')addGuest(conn.peer,m.d);else if(m.t==='cmd')guestCmd(conn.peer,m.d)});conn.on('close',()=>{delete NET.conns[conn.peer];dropGuest(conn.peer)});conn.on('error',()=>{})})});NET.peerOk=1;
+    pr.on('connection',conn=>{NET.conns[conn.peer]=conn;conn.on('data',m=>{if(!m||typeof m!=='object')return;if(m.t==='hello')addGuest(conn.peer,m.d);else if(m.t==='cmd')guestCmd(conn.peer,m.d);else if(m.t==='chat'&&m.d){const i=NET.slots.findIndex(x=>x.id===conn.peer);if(i>0)hostChat(i,m.d.m,m.d.tm)}});conn.on('close',()=>{delete NET.conns[conn.peer];dropGuest(conn.peer)});conn.on('error',()=>{})})});NET.peerOk=1;
    const link=location.origin+location.pathname+'?join='+NET.code;$('mpshare').innerHTML='Match code <b style="font-size:20px;letter-spacing:2px;color:#ffe08a">'+NET.code+'</b> — or send this link: <a href="'+esc(link)+'" target="_blank">'+esc(link)+'</a> <button class="go ghost" id="mpcopy" style="padding:4px 10px;min-height:0">Copy link</button>';$('mpcopy').onclick=()=>{try{navigator.clipboard.writeText(link);toast('Link copied','good')}catch(e){}}}
   else{NET.mr=await NET.room.join('hl'+NET.code.toLowerCase());$('mpshare').textContent='Teammates who open this game on claude.ai will see your match under Open matches.';
    NET.mr.emit('end',null).catch(e=>{if(e&&e.code==='not_permitted'){leaveNet();mpStatus("You can join matches, but hosting needs edit access to this game. Ask the owner to host.")}});
-   NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;addGuest(p.peer,g);if(NET.ready&&Array.isArray(g.q))for(const c of g.q)guestCmd(p.peer,c)}for(const p of ch.left)dropGuest(p.peer)})}}
+   NET.mr.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const g=p.presence&&p.presence.g;if(!g||typeof g!=='object')continue;addGuest(p.peer,g);if(g.chat&&typeof g.chat.s==='number'&&g.chat.s>(NET.chatSeen[p.peer]||0)){NET.chatSeen[p.peer]=g.chat.s;const i=NET.slots.findIndex(x=>x.id===p.peer);if(i>0)hostChat(i,g.chat.m,g.chat.tm)}if(NET.ready&&Array.isArray(g.q))for(const c of g.q)guestCmd(p.peer,c)}for(const p of ch.left)dropGuest(p.peer)})}}
  catch(e){leaveNet();mpStatus(NET.kind==='p2p'?'Could not reach the match server. Check your internet connection and try again.':'Could not open a match room. Try again in a moment.');return}
  hostLobbyChanged();clearInterval(NET.lt);NET.lt=setInterval(()=>{if(NET.role==='host'&&!NET.ready)hostLobbyChanged()},2000)}
 function startMatch(){if(NET.role==='host'&&!NET.ready&&NET.slots.length>=2){const sides=new Set(NET.slots.map((x,i)=>x.team?'t'+x.team:'p'+i));if(sides.size<2){mpStatus('Everyone is on the same team. Put at least one player on another team (or no team).');toast('Need at least two sides to fight','bad');return}}
@@ -1116,16 +1120,16 @@ function startMatch(){if(NET.role==='host'&&!NET.ready&&NET.slots.length>=2){con
  let k=0;const again=()=>{if(NET.role!=='host'||!G||!G.pvp||G.over||k++>12)return;send('start',S);setTimeout(again,900)};again()}
 // ----- guest side
 async function joinMatch(code,hostPeer){Snd.init();code=String(code||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code){mpStatus('Type the match code your host gave you.');return}
- if(NET.role)leaveNet();NET.role='guest';NET.ready=false;NET.code=code;NET.me=-1;NET.myName=myName();NET.myCiv=$('mpciv').value;NET.seq=0;NET.cq=[];NET.centred=0;NET.outShown=0;NET.hostPeer=hostPeer||null;
+ if(NET.role)leaveNet();NET.chat=[];NET.myChat=null;NET.myTeam=0;drawChat();NET.role='guest';NET.ready=false;NET.code=code;NET.me=-1;NET.myName=myName();NET.myCiv=$('mpciv').value;NET.seq=0;NET.cq=[];NET.centred=0;NET.outShown=0;NET.hostPeer=hostPeer||null;
  showLobby(false);renderLobby([],false);mpStatus('Joining match '+code+'…');
- const onMsg=(t,d)=>{if(t==='lobby'&&!NET.ready&&d&&Array.isArray(d.p)){renderLobby(d.p.map(x=>Object.assign({},x,{me:x.id===NET.myId})),false);mpStatus('In the lobby. Waiting for the host to start ('+d.p.length+'/'+MAXP+' players).')}
+ const onMsg=(t,d)=>{if(t==='lobby'&&!NET.ready&&d&&Array.isArray(d.p)){const me=d.p.find(x=>x.id===NET.myId);NET.myTeam=me&&me.t||0;renderLobby(d.p.map(x=>Object.assign({},x,{me:x.id===NET.myId})),false);mpStatus('In the lobby. Waiting for the host to start ('+d.p.length+'/'+MAXP+' players).')}
   else if(t==='full'){if(!d||d.to!==NET.myId)return;leaveNet();mpStatus('That match is full or already started.')}
-  else if(t==='start')gotStart(d);else if(!NET.ready)return;else if(t==='u')gApplyU(d);else if(t==='b')gApplyB(d);else if(t==='r')gApplyR(d);else if(t==='end'&&d&&G&&!G.over)gotEnd(d)};
+  else if(t==='start')gotStart(d);else if(t==='chat')guestGotChat(d);else if(!NET.ready)return;else if(t==='u')gApplyU(d);else if(t==='b')gApplyB(d);else if(t==='r')gApplyR(d);else if(t==='end'&&d&&G&&!G.over)gotEnd(d)};
  try{if(NET.kind==='p2p'){await loadPeerJS();await new Promise((res,rej)=>{const pr=new Peer(peerOpts());NET.peer=pr;let done=0;pr.on('error',e=>{if(!done){done=1;rej(e)}else if(e&&e.type==='peer-unavailable'&&!NET.ready){leaveNet();mpStatus('No match with code '+code+'. Check the code with your host.')}});
     pr.on('open',id=>{NET.myId=id;const c=pr.connect(PID(code),{reliable:true});NET.hostConn=c;const to=setTimeout(()=>{if(!done){done=1;rej({type:'timeout'})}},12000);
      c.on('open',()=>{clearTimeout(to);done=1;c.send({t:'hello',d:{name:NET.myName,civ:NET.myCiv}});res()});c.on('data',m=>{if(m&&typeof m==='object')onMsg(m.t,m.d)});c.on('close',()=>hostGone());c.on('error',()=>{})})})}
   else{NET.mr=await NET.room.join('hl'+code.toLowerCase());NET.myId=(NET.mr.peers().find(p=>p.sameTab)||{}).peer;gPres();
-   for(const t of['lobby','start','u','b','r','end','full'])NET.mr.on(t,m=>{if(NET.hostPeer&&m.peer!==NET.hostPeer)return;if(m.isMe)return;if(!NET.hostPeer&&t==='lobby')NET.hostPeer=m.peer;onMsg(t,m.data)});
+   for(const t of['lobby','start','u','b','r','end','full','chat'])NET.mr.on(t,m=>{if(NET.hostPeer&&m.peer!==NET.hostPeer)return;if(m.isMe)return;if(!NET.hostPeer&&t==='lobby')NET.hostPeer=m.peer;onMsg(t,m.data)});
    NET.mr.onPeers(ch=>{if(!NET.myId){const me=ch.peers.find(p=>p.sameTab);if(me)NET.myId=me.peer}if(NET.hostPeer&&ch.left.some(p=>p.peer===NET.hostPeer))hostGone()})}}
  catch(e){leaveNet();mpStatus(e&&e.type==='peer-unavailable'?'No match with code '+code+'. Check the code with your host.':NET.kind==='p2p'?'Could not connect to that match. Check the code and your connection.':'Could not join that match.');return}
  mpStatus('Joined. Waiting for the host…')}
@@ -1471,10 +1475,27 @@ mm.addEventListener('contextmenu',e=>e.preventDefault());
 mm.addEventListener('mousedown',ev=>{if(!started)return;const p=mmEvt(ev);if(ev.button===2)order(p.x,p.y,false);else{mmDown=true;centre(p.x,p.y)}});
 addEventListener('mousemove',ev=>{if(mmDown){const p=mmEvt(ev);centre(p.x,p.y)}});addEventListener('mouseup',()=>mmDown=false);
 const keys={};addEventListener('pointerdown',()=>{if(started)Snd.init()},{once:false});
+// ---------- group chat (multiplayer)
+NET.chat=[];NET.chatSeen={};NET.chatRate={};NET.myChat=null;NET.cseq=0;
+function teamOfSlot(i){return NET.slots[i]&&NET.slots[i].team||0}
+function chatColor(i){if(G&&G.pvp&&NET.ready){const li=NET.role==='guest'?NET.mp(i):i;return COL[li]||'#ccc'}return COL[i]||'#ccc'}
+function addChat(m){NET.chat.push(m);if(NET.chat.length>80)NET.chat.shift();Snd.ok&&Snd.tone&&Snd.can('chat',150)&&Snd.tone(880,Snd.c.currentTime,.06,'sine',.025,Snd.fx,{to:1200});drawChat()}
+function chatNode(m,cls){const d=document.createElement('div');if(cls)d.className=cls;if(m.tm){const t=document.createElement('i');t.textContent='[team]';d.appendChild(t)}const b=document.createElement('b');b.style.color=shade(chatColor(m.i),.35);b.textContent=String(m.n||'Player')+':';d.append(b,document.createTextNode(String(m.m||'')));return d}
+function drawChat(){const L=$('mpchatlog');if(L){L.innerHTML='';for(const m of NET.chat.slice(-40))L.appendChild(chatNode(m));L.scrollTop=L.scrollHeight}
+ const O=$('chatlog');if(O){O.innerHTML='';if(!(G&&G.pvp&&NET.ready))return;const now=performance.now();for(const m of NET.chat.slice(-7)){const n=chatNode(m,'cm'+(now-m.at>12000?' old':''));O.appendChild(n)}}}
+setInterval(()=>{if(NET.chat.length&&G&&G.pvp)drawChat()},2000);
+function hostChat(i,txt,tm){txt=String(txt||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,140);if(!txt)return;const now=performance.now();if(now-(NET.chatRate[i]||0)<400)return;NET.chatRate[i]=now;
+ const sl=NET.slots[i];if(!sl)return;const team=tm?teamOfSlot(i):0;const m={i,n:sl.ai?'Computer':sl.name,m:txt,tm:team};
+ if(!team||teamOfSlot(0)===team)addChat(Object.assign({at:now},m));
+ if(NET.kind==='p2p'){for(let k=1;k<NET.slots.length;k++){const x=NET.slots[k];if(x.ai||(team&&teamOfSlot(k)!==team))continue;send('chat',m,x.id)}}else send('chat',m)}
+function sendChat(raw){let txt=String(raw||'').trim();if(!txt)return;let tm=0;if(/^\/t\s+/i.test(txt)){tm=1;txt=txt.replace(/^\/t\s+/i,'')}if(!txt)return;
+ if(NET.role==='host')hostChat(0,txt,tm);
+ else if(NET.role==='guest'){if(NET.kind==='p2p'){if(NET.hostConn&&NET.hostConn.open)try{NET.hostConn.send({t:'chat',d:{m:txt.slice(0,140),tm}})}catch(e){}}else{NET.myChat={s:++NET.cseq,m:txt.slice(0,140),tm};gPres()}}}
+function guestGotChat(d){if(!d||typeof d.m!=='string')return;if(d.tm&&d.tm!==NET.myTeam)return;addChat({i:+d.i||0,n:String(d.n||'Player').slice(0,18),m:d.m.slice(0,140),tm:+d.tm||0,at:performance.now()})}
 const CHEATS={'hearthfire':{f:1000,w:1000,g:1000,s:1000,m:'+1000 of everything'},'maple syrup':{f:1000,m:'+1000 food'},'timber':{w:1000,m:'+1000 wood'},'golden goose':{g:1000,m:'+1000 gold'},'bedrock':{s:1000,m:'+1000 stone'},'zach attack':{f:5000,w:5000,g:5000,s:5000,m:'+5000 of everything'}};
-function openCheat(){const b=$('cheatbox');b.hidden=false;const i=$('cheatin');i.value='';i.focus()}
-function closeCheat(){$('cheatbox').hidden=true;$('cheatin').blur()}
-$('cheatin').addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){closeCheat();return}if(ev.key!=='Enter')return;const k=$('cheatin').value.trim().toLowerCase().replace(/\s+/g,' ');closeCheat();if(!k||!G||G.over)return;const c=CHEATS[k];if(!c){toast('Nothing happens.','bad');return}act({c:'cheat',k});toast('Cheat: '+c.m,'good');Snd.chime()});
+function openCheat(){const b=$('cheatbox');b.hidden=false;const i=$('cheatin');i.value='';i.placeholder=G&&G.pvp&&NET.ready?'Chat — Enter to send (start with /t for your team)':'Type a command and press Enter';$('chatlog').classList.add('open');i.focus()}
+function closeCheat(){$('cheatbox').hidden=true;$('cheatin').blur();$('chatlog').classList.remove('open')}
+$('cheatin').addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){closeCheat();return}if(ev.key!=='Enter')return;const k=$('cheatin').value.trim().toLowerCase().replace(/\s+/g,' ');const raw=$('cheatin').value;closeCheat();if(!k||!G)return;const c=CHEATS[k];if(!c){if(G.pvp&&NET.ready){sendChat(raw);return}if(G.over)return;toast('Nothing happens.','bad');return}if(G.over)return;act({c:'cheat',k});toast('Cheat: '+c.m,'good');Snd.chime()});
 addEventListener('keydown',ev=>{if(!started||!G||!$('cheatbox').hidden)return;const k=ev.key;if(k==='Enter'&&$('cheatbox').hidden&&!G.over&&document.activeElement.tagName!=='INPUT'){ev.preventDefault();openCheat();return}keys[k]=true;
  if(k==='Escape'){if(!$('help').hidden){$('help').hidden=true;paused=false;return}if(place||amode||rmode){place=null;amode=false;rmode=false;syncMode()}else setSel([]);return}
  if(G.over)return;
@@ -1508,7 +1529,7 @@ $('bgo').onclick=()=>startMission($('bgo').dataset.m);
 $('bback').onclick=()=>{$('brief').hidden=true;showStart()};
 $('camps').addEventListener('click',ev=>{const b=ev.target.closest('[data-mis]');if(b&&!b.disabled)brief(b.dataset.mis)});
 $('mode').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;[...$('mode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('stp').hidden=b.dataset.m!=='st';$('skp').hidden=b.dataset.m!=='sk';$('mpp').hidden=b.dataset.m!=='mp';if(b.dataset.m==='st')renderCamps();if(b.dataset.m==='mp')renderMatches()});
-$('mphost').onclick=hostMatch;$('mpstart').onclick=startMatch;$('mpaddai').onclick=addAI;$('mpciv').onchange=civChanged;$('mpleave').onclick=()=>leaveNet();$('mpjoinb').onclick=()=>joinMatch($('mpcode').value);$('mpcode').onkeydown=e=>{if(e.key==='Enter')joinMatch($('mpcode').value)};try{$('mpname').value=localStorage.getItem('hl_name')||''}catch(e){}$('mpciv').innerHTML=Object.entries(CULT).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
+$('mphost').onclick=hostMatch;$('mpstart').onclick=startMatch;$('mpchatin').addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){sendChat($('mpchatin').value);$('mpchatin').value=''}});$('mpaddai').onclick=addAI;$('mpciv').onchange=civChanged;$('mpleave').onclick=()=>leaveNet();$('mpjoinb').onclick=()=>joinMatch($('mpcode').value);$('mpcode').onkeydown=e=>{if(e.key==='Enter')joinMatch($('mpcode').value)};try{$('mpname').value=localStorage.getItem('hl_name')||''}catch(e){}$('mpciv').innerHTML=Object.entries(CULT).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
 
 // ---------- start screen
 function showStart(){started=false;cancelMode();if(G&&G.pvp)leaveNet();$('start').hidden=false;$('end').hidden=true;$('objs').hidden=true;renderCamps();
