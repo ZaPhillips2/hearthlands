@@ -22,7 +22,7 @@ It's a fully static site: no build step, no server code. Point any static host a
 
 ## Multiplayer
 
-Open **Head to head**, type your name, pick your people and click **Host a match**. Share the 4-letter code or the link it gives you; friends open the link (or enter the code) and click **Join**. When everyone's in, the host clicks **Start match**. Up to 8 players in total, each with a different civilization; the host can fill empty seats with **computer players** (Easy, Normal or Hard). Free-for-all: last one standing wins. Tick **Regicide** to give everyone a King named after them; lose yours and you're out.
+Open **Head to head**, type your name, pick your people and click **Host a match**. Share the 4-letter code or the link it gives you; friends open the link (or enter the code) and click **Join**. When everyone's in, the host clicks **Start match**. Up to 8 players in total, each with a different civilization; the host can fill empty seats with **computer players** (Easy, Normal or Hard). Free-for-all by default: last one standing wins. The host can put players (and computers) on teams 1 to 8; teammates share vision, can't hurt each other, and get an empire name made from their civilizations (Austria-Hungary + Canada = the Austro-Canadian Dual Monarchy). Last team standing wins. Tick **Regicide** to give everyone a King named after them; lose yours and you're out.
 
 Players connect browser-to-browser (WebRTC via [PeerJS](https://peerjs.com)), using PeerJS's free public signalling server. The host's browser runs the battle, so the host should have the steadiest connection. On claude.ai the game uses Claude's own player connection instead.
 
