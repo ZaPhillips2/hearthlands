@@ -39,7 +39,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
  <span id="age">Hearth Age</span>
  <span id="clock">0:00</span>
  <button class="tb" id="bmusic" title="Music and sound (M)">Sound on</button>
- <button class="tb" id="bspeed" title="Game speed (F)">Speed 1×</button>
+ <button class="tb" id="bchat" title="Chat (Enter)" hidden style="color:#ffe08a">💬 Chat</button><button class="tb" id="bspeed" title="Game speed (F)">Speed 1×</button>
  <button class="tb" id="bpause" title="Pause (P)">Pause</button>
  <button class="tb" id="bhelp" title="Controls">Controls</button>
  <button class="tb" id="bmenu">Menu</button>
@@ -1138,8 +1138,8 @@ function gotStart(S){if(NET.ready||!S||!Array.isArray(S.cults)||!Array.isArray(S
  newGame(cults[0],2,null,{role:'guest',seed:S.seed,cults,names,reg:S.reg,teams});startNetGame();gPres()}
 function gotEnd(d){const w=typeof d.w==='number'?d.w:-1,lw=w>=0?NET.mp(w):-1;const ws=Array.isArray(d.ws)?d.ws.map(NET.mp):lw>=0?[lw]:[];const mine=ws.includes(0);const tm=lw>=0&&G.team&&G.team[lw];endGame(mine,false,lw<0?'The match has ended.':tm?(mine?sideName(lw)+' rules the valley. Victory to you and your allies!':sideName(lw)+' rules the valley.'):lw===0?'You are the last one standing. The valley is yours.':pName(lw)+' is the last one standing.')}
 function hostGone(){if(NET.role!=='guest')return;if(NET.ready&&G&&G.pvp&&!G.over)endGame(false,false,'The host left the match.');else if(!NET.ready){leaveNet();mpStatus('The host closed the match.')}}
-function startNetGame(){$('start').hidden=true;$('end').hidden=true;$('objs').hidden=true;started=true;paused=false;speed=1;$('bspeed').textContent='Speed 1×';if(G.team&&G.team[0]){const al=G.P.map((_,i)=>i).filter(i=>i&&G.team[i]===G.team[0]).map(pName);toast('You fight for '+G.teamName[G.team[0]]+(al.length?' alongside '+al.join(', '):'')+'.','good')}else toast(G.P.length+'-player match started. Good luck!','good')}
-function leaveNet(){clearInterval(NET.lt);try{if(NET.mr)NET.mr.leave().catch(()=>{})}catch(e){}NET.mr=null;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;NET.conns={};NET.hostConn=null;NET.peerOk=0;
+function startNetGame(){$('bchat').hidden=false;$('start').hidden=true;$('end').hidden=true;$('objs').hidden=true;started=true;paused=false;speed=1;$('bspeed').textContent='Speed 1×';if(G.team&&G.team[0]){const al=G.P.map((_,i)=>i).filter(i=>i&&G.team[i]===G.team[0]).map(pName);toast('You fight for '+G.teamName[G.team[0]]+(al.length?' alongside '+al.join(', '):'')+'.','good')}else toast(G.P.length+'-player match started. Good luck!','good')}
+function leaveNet(){$('bchat').hidden=true;clearInterval(NET.lt);try{if(NET.mr)NET.mr.leave().catch(()=>{})}catch(e){}NET.mr=null;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;NET.conns={};NET.hostConn=null;NET.peerOk=0;
  if(NET.room)NET.room.presence({hl:null}).catch(()=>{});NET.role=null;NET.ready=false;NET.slots=[];showLobby(null)}
 function civChanged(){const v=$('mpciv').value;if(NET.role==='host'&&!NET.ready){const sl=NET.slots[0];if(NET.slots.some((x,i)=>i&&x.civ===v)){$('mpciv').value=sl.civ;return}sl.civ=v;NET.myCiv=v;hostLobbyChanged()}else if(NET.role==='guest'&&!NET.ready){NET.myCiv=v;if(NET.kind==='p2p'){if(NET.hostConn&&NET.hostConn.open)NET.hostConn.send({t:'hello',d:{name:NET.myName,civ:v}})}else gPres()}}
 function showLobby(host){NET.lkey=null;const inL=host!=null;$('mplobby').hidden=!inL;$('mphostbox').hidden=inL;$('mpjoinbox').hidden=inL;$('mpciv').disabled=false;$('mpname').disabled=inL;if(!inL){$('mpshare').textContent='';mpStatus(NET.kind==='p2p'?'Host a match and share the code, or join with a code from a friend. 2 to '+MAXP+' players.':'Host a match, or join one a teammate is hosting. 2 to '+MAXP+' players.')}}
@@ -1517,7 +1517,7 @@ function togglePause(){if(G&&G.pvp&&started){toast('Pause is off in head-to-head
 function cycleSpeed(){if(G&&G.pvp){toast('Game speed is fixed in head-to-head matches');return}speed=speed===1?1.5:speed===1.5?2:1;$('bspeed').textContent='Speed '+speed+'×';toast('Game speed '+speed+'×')}
 function syncSnd(){$('bmusic').textContent=Snd.on?'Sound on':'Sound off'}syncSnd();
 $('bmusic').onclick=()=>{Snd.init();Snd.toggle();syncSnd()};
-$('bspeed').onclick=()=>started&&cycleSpeed();
+$('bchat').onclick=()=>{if(G&&G.pvp&&NET.ready&&!G.over)openCheat()};$('bspeed').onclick=()=>started&&cycleSpeed();
 $('idle').onclick=()=>G&&started&&idleNext();$('bpause').onclick=()=>started&&togglePause();
 $('bhelp').onclick=()=>{$('help').hidden=false;if(started&&!paused)togglePause()};$('hclose').onclick=()=>{$('help').hidden=true;if(paused&&started)togglePause()};
 $('bmenu').onclick=()=>{if(!started)return;if(!paused)togglePause();showStart()};
