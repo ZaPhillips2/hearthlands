@@ -439,7 +439,7 @@ function pathEnt(u,e){PATH_OWNER=u.owner;let x0,y0,x1,y1;if(e.k==='u'){x0=x1=Mat
  return astar(Math.floor(u.x/T),Math.floor(u.y/T),(x,y)=>x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1,(x0+x1)/2,(y0+y1)/2)}
 
 // ---------- commands
-function cmdMove(u,x,y,am){u.st='move';u.tgt=0;u.amove=am?{x,y}:null;u.path=pathPt(u,x,y);u.stuck=0}
+function cmdMove(u,x,y,am){u.flee=false;u.st='move';u.tgt=0;u.amove=am?{x,y}:null;u.path=pathPt(u,x,y);u.stuck=0}
 function cmdAttack(u,t){u.st='attack';u.tgt=t.id;u.path=null;u.rp=0}
 function cmdGather(u,t){if(u.type!=='vil')return cmdMove(u,cen(t).x,cen(t).y);const rt=t.k==='r'?t.rt:'f';if(u.ct!==rt){u.carry=0;u.ct=rt}u.st='gather';u.tgt=t.id;u.path=null;u.rp=0;u.amove=null}
 function cmdBuild(u,b){if(u.type!=='vil')return;u.st='build';u.tgt=b.id;u.path=null;u.rp=0;u.amove=null}
@@ -508,7 +508,7 @@ function uUpdate(u,dt){
  }
 }
 function dmgCalc(atk,t,o,bonus){let m=1;if(t.k==='u'){const td=UN[t.type];if(bonus&&bonus[td.cls])m=bonus[td.cls];return Math.max(1,atk*m*(G.P[o].age>=3?1.15:1)-(td.arm||0)-(td.cls==='inf'&&G.P[t.owner].cult==='greeks'?1:0))}else{if(bonus&&bonus.b)m=bonus.b;return Math.max(1,atk*m*(G.P[o].age>=3?1.15:1))}}
-function hit(t,atk,o,bonus,src,ranged){if(!G.ents.has(t.id))return;let dm=dmgCalc(atk,t,o,bonus);if(t.k==='b'&&ranged)dm*=.3;if(baseOf(t.type)==='ram'&&ranged)dm*=.15;if(t.type==='wall'&&!(bonus&&bonus.b))dm*=.5;t.hp-=dm;t.hitT=G.time;
+function hit(t,atk,o,bonus,src,ranged){if(!G.ents.has(t.id))return;let dm=dmgCalc(atk,t,o,bonus);if(t.k==='b'&&ranged)dm*=.3;if(baseOf(t.type)==='ram'&&ranged)dm*=.15;if(t.type==='wall'&&!(bonus&&bonus.b))dm*=.5;t.hp-=dm;t.hitT=G.time;if(t.k==='u'){t.lastHit=G.time;if(t.st==='move'&&!t.amove&&!t.flee&&src&&src.k==='u'&&src.owner!==t.owner&&src.owner>=0&&G.ents.has(src.id)&&t.hp>0){const td=UN[t.type];if(td.atk>0&&t.type!=='vil'&&td.cls!=='monk'&&td.cls!=='siege')cmdAttack(t,src)}}
  if(!ranged&&src){if(t.k==='b')Snd.thud(t.tx*T,t.ty*T);else Snd.clash(t.x,t.y)}
  if(t.owner===0&&o>0&&G.time-G.alertT>12){G.alertT=G.time;Snd.horn();toast(t.k==='u'&&t.type==='vil'?'Your villagers are under attack!':owns(0,e=>e.type==='tc')?'Your village is under attack!':'Your forces are under attack!','bad');const c=cen(t);G.pings.push({x:c.x,y:c.y,t:G.time})}
  if(t.k==='u'&&src&&G.ents.has(src.id)&&(t.st==='idle'||(t.st==='move'&&t.amove))&&isMil(t))cmdAttack(t,src);
@@ -1368,7 +1368,7 @@ function issue(ow,us,t,wx,wy,am){
  formation(us,wx,wy,am)}
 function doCmd(ow,c){if(!c||!G||G.over)return;const P=G.P[ow];const E=id=>{const e=G.ents.get(id);return e&&e.owner===ow?e:null};const say=m=>{if(ow===0)toast(m,'bad')};
  switch(c.c){
- case 'order':{const us=(c.ids||[]).slice(0,200).map(E).filter(e=>e&&e.k==='u');if(!us.length)return;const t=c.t?G.ents.get(c.t):null;issue(ow,us,t,+c.x||0,+c.y||0,!!c.am);break}
+ case 'order':{const us=(c.ids||[]).slice(0,200).map(E).filter(e=>e&&e.k==='u');if(!us.length)return;const t=c.t?G.ents.get(c.t):null;issue(ow,us,t,+c.x||0,+c.y||0,!!c.am);for(const u of us)if(u.st==='move'&&!u.amove)u.flee=G.time-(u.lastHit||-99)<4;break}
  case 'rally':{const b=E(c.b);if(!b||b.k!=='b')return;const t=c.t?G.ents.get(c.t):null;b.rally=t&&t!==b&&(t.k==='r'||t.owner===ow)?{id:t.id}:{x:+c.x||0,y:+c.y||0};break}
  case 'place':{const d=BD[c.type];if(!d||c.type==='wall')return;if(d.age>P.age&&!(c.type==='tc'&&G.mis))return say('Requires the '+AGES[d.age]);if(!canPlace(c.type,c.tx|0,c.ty|0,ow))return say("Can't build there");const cost=costOf(ow,c.type);if(!afford(ow,cost))return say('Not enough resources');pay(ow,cost);const b=mkBld(c.type,ow,c.tx|0,c.ty|0,false);nudge(b);(c.ids||[]).map(E).filter(e=>e&&e.type==='vil').forEach(u=>cmdBuild(u,b));break}
  case 'train':{const b=E(c.b);if(!b||!b.built||b.k!=='b')return;const list=(BD[b.type].train||[]).map(x=>civType(x==='UU'?uuOf(ow):x,ow));if(!list.includes(c.ut))return;const ua=UN[c.ut].age||1;if(ua>P.age)return say('Requires the '+AGES[ua]);const cost=costOf(ow,c.ut);if(b.q.length>=5)return say('Queue is full');if(!afford(ow,cost))return say('Not enough resources');pay(ow,cost);b.q.push({u:c.ut,t:0});break}
